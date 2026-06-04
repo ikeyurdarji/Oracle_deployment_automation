@@ -1,0 +1,12 @@
+[08:32:18] Connecting → mtsprod@hcut0-scan1.hsldom.com/orsppvt
+[08:32:18] Connected  Oracle 19.27.0.0.0
+[08:32:18] ── [1/1] PK_RMS_FE_GTD_ORDERS  (Package)
+[08:32:18]   Executing 2 statement(s)…
+[08:32:18]   [1/2] DDL → CREATE OR REPLACE PACKAGE PK_RMS_FE_GTD_ORDERS IS CONST_NO CONSTANT VARCHAR2(1) …
+[08:32:18]     ✓ Done  (DDL auto-committed by Oracle)
+[08:32:18]   [2/2] DDL → CREATE OR REPLACE PACKAGE BODY PK_RMS_FE_GTD_ORDERS IS PROCEDURE PR_PROCESS_GTD_…
+[08:32:19]     ✓ Done  (DDL auto-committed by Oracle)
+[08:32:19]   ✓ PACKAGE: VALID
+[08:32:19]   ✓ PACKAGE BODY: VALID
+[08:32:19] ────────────────────────────────────────────
+[08:32:19] All 1 object(s) deployed successfully.

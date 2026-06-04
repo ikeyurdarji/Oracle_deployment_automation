@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HDFC Securities — DB Deploy Automation</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ──────────────────────────────────────────────────────────── */
+:root{
+  --bg:#EEF2F7;--bg2:#FFFFFF;--bg3:#F5F7FA;--bg4:#E8EDF5;
+  --border:#D8DFEe;--border2:#BEC9DC;
+  --text:#111827;--text2:#374151;--text3:#6B7280;--text4:#9CA3AF;
+  --accent:#E31837;--accent2:#C01530;--accent-glow:rgba(227,24,55,0.15);
+  --green:#15803d;--red:#dc2626;--blue:#1D5FA8;
+  --purple:#7c3aed;--teal:#0d9488;--yellow:#b45309;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.05);
+  --shadow-lg:0 10px 30px rgba(0,0,0,0.12),0 4px 10px rgba(0,0,0,0.06);
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
+  --radius:10px;--radius-sm:7px;--radius-lg:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);display:flex;flex-direction:column;font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+
+/* ── TOPBAR ──────────────────────────────────────────────────────────── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;background:#1B3A8C;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,0.25);}
+.logo{display:flex;align-items:center;gap:12px;color:#fff;}
+.logo-badge{background:#E31837;color:#fff;font-size:9px;font-weight:700;padding:3px 9px;border-radius:4px;letter-spacing:0.06em;}
+.profile-pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);border-radius:20px;padding:5px 14px;font-family:var(--mono);font-size:10.5px;color:rgba(255,255,255,0.85);letter-spacing:0.02em;}
+.pdot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.35);flex-shrink:0;}
+
+/* ── NAV ─────────────────────────────────────────────────────────────── */
+.nav{display:flex;background:#1B3A8C;border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;}
+.nav-btn{padding:12px 22px;font-size:11px;font-family:var(--mono);font-weight:500;color:rgba(255,255,255,0.6);border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.18s;letter-spacing:0.07em;}
+.nav-btn:hover{color:rgba(255,255,255,0.9);background:rgba(255,255,255,0.06);}
+.nav-btn.active{color:#fff;border-bottom-color:#E31837;font-weight:600;}
+
+/* ── LAYOUT ──────────────────────────────────────────────────────────── */
+.main{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:192px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);padding:14px 8px;overflow-y:auto;}
+.content{flex:1;overflow-y:auto;padding:20px 24px;}
+
+/* ── SIDEBAR ─────────────────────────────────────────────────────────── */
+.sb-lbl{font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text4);padding:0 10px;margin-bottom:4px;margin-top:14px;}
+.sb-lbl:first-child{margin-top:0;}
+.sb-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:11.5px;font-family:var(--mono);color:var(--text3);transition:all 0.12s;border:1px solid transparent;}
+.sb-item:hover{background:var(--bg3);color:var(--text2);}
+.sb-item.active{background:var(--bg4);color:var(--text);border-color:var(--border2);font-weight:500;}
+.sb-item .ct{margin-left:auto;font-size:9px;background:var(--bg4);padding:2px 6px;border-radius:99px;font-weight:600;}
+.sb-item.active .ct{background:var(--border2);}
+
+/* ── PAGES ───────────────────────────────────────────────────────────── */
+.page{display:none;}.page.active{display:block;}
+
+/* ── CARDS ───────────────────────────────────────────────────────────── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow-sm);}
+.card-hd{font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text4);margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.card-hd::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── FORMS ───────────────────────────────────────────────────────────── */
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.fg label{font-size:10.5px;font-weight:600;color:var(--text3);letter-spacing:0.03em;}
+.fg input,.fg select,.fg textarea{
+  background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:11.5px;outline:none;width:100%;
+  transition:border-color 0.15s,box-shadow 0.15s;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);
+}
+.fg input::placeholder,.fg textarea::placeholder{color:var(--text4);}
+.fg textarea{resize:vertical;line-height:1.6;min-height:220px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+
+/* ── BUTTONS ─────────────────────────────────────────────────────────── */
+.btn{
+  padding:7px 16px;border-radius:var(--radius-sm);border:1.5px solid var(--border2);
+  background:var(--bg2);color:var(--text2);font-size:11px;font-family:var(--mono);
+  font-weight:500;cursor:pointer;transition:all 0.15s;letter-spacing:0.02em;
+  box-shadow:var(--shadow-sm);
+}
+.btn:hover{background:var(--bg4);color:var(--text);border-color:var(--border2);box-shadow:var(--shadow-md);}
+.btn:active{transform:translateY(1px);box-shadow:none;}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;box-shadow:0 2px 8px rgba(227,24,55,0.3);}
+.btn.primary:hover{background:var(--accent2);border-color:var(--accent2);box-shadow:0 4px 14px rgba(227,24,55,0.4);}
+.btn.success{color:var(--green);border-color:var(--green);background:transparent;}
+.btn.success:hover{background:rgba(21,128,61,0.08);}
+.btn.danger{color:var(--red);border-color:var(--red);background:transparent;}
+.btn.danger:hover{background:rgba(220,38,38,0.08);}
+.btn.big{padding:12px;font-size:13px;font-weight:600;width:100%;display:block;text-align:center;}
+.btn:disabled{opacity:0.45;cursor:not-allowed;pointer-events:none;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+
+/* ── DROP ZONE ───────────────────────────────────────────────────────── */
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--radius-lg);padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--bg3);}
+.drop-zone:hover,.drop-zone.over{border-color:var(--accent);background:rgba(227,24,55,0.03);border-style:solid;box-shadow:inset 0 0 0 1px var(--accent-glow);}
+.drop-zone p{font-size:12px;color:var(--text3);margin-top:8px;line-height:1.6;}
+.ext-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px;}
+.ext-tag{font-size:9.5px;font-family:var(--mono);background:var(--bg2);border:1px solid var(--border2);color:var(--text3);padding:3px 10px;border-radius:20px;font-weight:500;letter-spacing:0.03em;}
+
+/* ── STEP INDICATORS ─────────────────────────────────────────────────── */
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#E31837;color:#fff;font-size:10px;font-weight:700;font-family:var(--mono);flex-shrink:0;box-shadow:0 2px 6px rgba(227,24,55,0.35);}
+.step-card-hd{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.step-card-hd .step-title{font-size:12.5px;font-weight:600;color:var(--text);}
+.step-card-hd .step-desc{font-size:10.5px;color:var(--text4);margin-left:2px;}
+
+/* ── FILES TABLE ─────────────────────────────────────────────────────── */
+.ftable{width:100%;border-collapse:collapse;}
+.ftable th{text-align:left;padding:10px 16px;font-size:9.5px;font-weight:700;letter-spacing:0.1em;color:var(--text4);text-transform:uppercase;border-bottom:2px solid var(--border);background:var(--bg3);}
+.ftable td{padding:12px 16px;font-size:12.5px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.ftable tr:last-child td{border:none;}
+.ftable tbody tr{transition:background 0.1s;}
+.ftable tbody tr:hover td{background:rgba(227,24,55,0.025);}
+.ftable tr.row-selected td{background:rgba(227,24,55,0.04);}
+.ftable tr.row-selected td:first-child{box-shadow:inset 3px 0 0 var(--accent);}
+.file-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font-size:10px;font-weight:700;font-family:var(--mono);flex-shrink:0;letter-spacing:0;}
+.fi-pck{background:#f3e8ff;color:#7c3aed;}
+.fi-prc{background:#dbeafe;color:#1D5FA8;}
+.fi-fnc{background:#ccfbf1;color:#0d9488;}
+.fi-trg{background:#fee2e2;color:#E31837;}
+.fi-vw{background:#fefce8;color:#b45309;}
+.fi-typ{background:#fdf2f8;color:#be185d;}
+.fi-sql{background:#f1f5f9;color:#4A5878;}
+.fname{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--text);}
+.fobjname{font-family:var(--mono);font-size:11px;color:var(--text2);}
+.fsize{font-family:var(--mono);font-size:11px;color:var(--text4);white-space:nowrap;}
+.fchk{width:15px;height:15px;accent-color:#E31837;cursor:pointer;}
+
+/* ── BADGES ──────────────────────────────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:var(--mono);font-weight:600;padding:2px 9px;border-radius:5px;letter-spacing:0.02em;}
+.b-pending{color:var(--text3);background:var(--bg4);}
+.b-done{color:#15803d;background:#dcfce7;}
+.b-error{color:#dc2626;background:#fee2e2;}
+.b-running{color:#b45309;background:#fef9c3;}
+
+/* ── DEPLOY STATUS PILLS ──────────────────────────────────────────────── */
+.st-ok  {display:inline-flex;align-items:center;gap:4px;font-size:11px;font-family:var(--mono);font-weight:700;padding:3px 9px;border-radius:5px;color:#15803d;background:rgba(21,128,61,0.1);border:1px solid rgba(21,128,61,0.3);}
+.st-err {display:inline-flex;align-items:center;gap:4px;font-size:11px;font-family:var(--mono);font-weight:700;padding:3px 9px;border-radius:5px;color:#dc2626;background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.3);}
+.st-warn{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-family:var(--mono);font-weight:600;padding:3px 9px;border-radius:5px;color:#b45309;background:rgba(180,83,9,0.1);border:1px solid rgba(180,83,9,0.3);}
+.st-autobk{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:5px;color:#b45309;background:#fef9c3;}
+/* ── RESULT BANNERS ──────────────────────────────────────────────────── */
+.res-banner{display:block;padding:10px 16px;border-radius:8px;margin-bottom:10px;}
+.res-ok  {background:rgba(21,128,61,0.12);border:1px solid rgba(21,128,61,0.35);}
+.res-err {background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.35);}
+.res-warn{background:rgba(180,83,9,0.12);border:1px solid rgba(180,83,9,0.35);}
+/* ── ROW HIGHLIGHT ───────────────────────────────────────────────────── */
+.row-error{background:rgba(220,38,38,0.05);}
+
+.tb{font-size:9px;font-family:var(--mono);font-weight:600;padding:2px 7px;border-radius:4px;}
+.tb-pck{background:#1a0f2e;color:#b97fff;}
+.tb-prc{background:#0a1428;color:#4d9fff;}
+.tb-fnc{background:#0a1e1e;color:#2dd4d4;}
+.tb-trg{background:#1e1000;color:#E31837;}
+.tb-vw{background:#1e1a00;color:#f5d623;}
+.tb-typ{background:#2d0a1e;color:#f472b6;}
+.tb-sql{background:var(--bg4);color:var(--text2);}
+
+/* ── STATS ROW ───────────────────────────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-sm);transition:box-shadow 0.15s;}
+.stat:hover{box-shadow:var(--shadow-md);}
+.stat-label{font-size:9px;font-weight:700;color:var(--text4);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.stat-val{font-size:26px;font-weight:700;font-family:var(--mono);line-height:1;}
+
+/* ── LOG BOX ─────────────────────────────────────────────────────────── */
+.logbox{background:#0F172A;border:1px solid #1E293B;border-radius:var(--radius);padding:14px 16px;font-family:var(--mono);font-size:11px;height:200px;overflow-y:auto;line-height:1.75;color:#94A3B8;}
+.ll{display:flex;gap:12px;}
+.lts{color:#334155;flex-shrink:0;user-select:none;}
+.lok{color:#34D399;}
+.lerr{color:#F87171;}
+.linfo{color:#60A5FA;}
+.lwarn{color:#FBBF24;}
+.ldim{color:#475569;}
+
+/* ── PROFILE CARDS ───────────────────────────────────────────────────── */
+.prof-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+.prof-card{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;transition:all 0.18s;box-shadow:var(--shadow-sm);}
+.prof-card:hover{border-color:var(--border2);box-shadow:var(--shadow-md);transform:translateY(-1px);}
+.prof-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow),var(--shadow-md);}
+.env-tag{display:inline-block;font-size:9px;font-weight:700;font-family:var(--mono);letter-spacing:0.07em;padding:3px 9px;border-radius:5px;margin-bottom:10px;}
+.env-dev{background:#dcfce7;color:#15803d;}
+.env-uat{background:#fef9c3;color:#b45309;}
+.env-prod{background:#fee2e2;color:#dc2626;}
+.env-custom{background:#dbeafe;color:#1D5FA8;}
+
+/* ── MODALS ──────────────────────────────────────────────────────────── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(3px);z-index:500;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);border-top:3px solid var(--accent);}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:20px;color:var(--text);}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);}
+
+/* ── COMPARE ─────────────────────────────────────────────────────────── */
+.cmp-mode-btn{padding:10px 22px;font-size:11px;font-family:var(--mono);font-weight:500;color:var(--text3);border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;letter-spacing:0.04em;}
+.cmp-mode-btn:hover{color:var(--text2);background:var(--bg3);}
+.cmp-mode-btn.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;}
+
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.cmp-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);}
+.cmp-panel-hd{background:var(--bg3);border-bottom:1px solid var(--border);padding:10px 16px;}
+.cmp-title{font-size:11px;font-family:var(--mono);font-weight:600;color:var(--text2);}
+.diff-box{font-family:var(--mono);font-size:11px;line-height:1.6;overflow:auto;height:360px;}
+.dl{display:flex;}
+.dln{width:44px;flex-shrink:0;padding:0 8px;text-align:right;color:var(--text4);background:var(--bg2);border-right:1px solid var(--border);font-size:10px;user-select:none;}
+.dc{padding:0 12px;white-space:pre;flex:1;}
+.d-same{color:var(--text2);}
+.d-pad{background:var(--bg3);opacity:0.4;}
+
+.cmp-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+.cs{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;box-shadow:var(--shadow-sm);}
+.cs-val{font-size:22px;font-weight:700;font-family:var(--mono);}
+.cs-lbl{font-size:9px;font-weight:600;color:var(--text4);text-transform:uppercase;letter-spacing:0.08em;margin-top:4px;}
+
+/* ── HISTORY / AUDIT TABLE ───────────────────────────────────────────── */
+.htable{width:100%;border-collapse:collapse;}
+.htable thead{position:sticky;top:0;z-index:1;}
+.htable th{text-align:left;padding:9px 12px;font-size:9.5px;font-weight:700;letter-spacing:0.08em;color:var(--text4);text-transform:uppercase;background:var(--bg3);border-bottom:1.5px solid var(--border);}
+.htable td{padding:9px 12px;font-size:11.5px;border-bottom:1px solid var(--border);}
+.htable tbody tr{transition:background 0.1s;}
+.htable tbody tr:hover td{background:var(--bg3);}
+.htable tbody tr:last-child td{border:none;}
+
+/* ── SECTION HEADER ──────────────────────────────────────────────────── */
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.sec-title{font-size:16px;font-weight:700;color:var(--text);}
+.sec-sub{font-size:11.5px;color:var(--text3);margin-top:2px;}
+.empty{text-align:center;padding:56px 24px;color:var(--text4);font-size:12px;}
+.empty svg{margin:0 auto 12px;display:block;opacity:0.3;}
+
+/* ── BULK TABLE ──────────────────────────────────────────────────────── */
+.bulk-table{width:100%;border-collapse:collapse;}
+.bulk-table th{text-align:left;padding:9px 12px;font-size:9.5px;font-weight:700;letter-spacing:0.08em;color:var(--text4);text-transform:uppercase;border-bottom:1.5px solid var(--border);background:var(--bg3);}
+.bulk-table td{padding:9px 12px;font-size:11px;border-bottom:1px solid var(--border);font-family:var(--mono);}
+.bulk-table tbody tr:hover td{background:var(--bg3);}
+.chg-bar{height:5px;border-radius:3px;background:var(--green);display:inline-block;min-width:4px;}
+
+/* ── SCROLLBAR ───────────────────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text4);}
+
+/* ── INLINE SELECT ───────────────────────────────────────────────────── */
+.sel-inline{background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:11.5px;outline:none;width:100%;transition:border-color 0.15s;}
+.sel-inline:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);}
+
+/* ── DARK THEME ──────────────────────────────────────────────────────── */
+html[data-theme='dark']{
+  --bg:#06101C;--bg2:#0C1A28;--bg3:#102030;--bg4:#152840;
+  --border:#1A2F48;--border2:#1E3860;
+  --text:#E2EDF8;--text2:#7898B8;--text3:#4A6880;--text4:#2E4860;
+  --accent:#E31837;--accent2:#C01530;--accent-glow:rgba(227,24,55,0.2);
+  --green:#34D399;--red:#F87171;--blue:#60A5FA;
+  --purple:#C084FC;--teal:#2DD4BF;--yellow:#FBBF24;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg:0 10px 30px rgba(0,0,0,0.5);
+}
+html[data-theme='dark'] .fi-pck{background:#1a0f2e;color:#C084FC;}
+html[data-theme='dark'] .fi-prc{background:#0a1428;color:#60A5FA;}
+html[data-theme='dark'] .fi-fnc{background:#0a1e1e;color:#2DD4BF;}
+html[data-theme='dark'] .fi-trg{background:#2a0810;color:#E31837;}
+html[data-theme='dark'] .fi-vw{background:#1e1800;color:#FBBF24;}
+html[data-theme='dark'] .fi-typ{background:#2d0a1e;color:#f472b6;}
+html[data-theme='dark'] .fi-sql{background:#162840;color:#7898B8;}
+html[data-theme='dark'] .b-done{background:rgba(52,211,153,0.12);color:#34D399;}
+html[data-theme='dark'] .b-error{background:rgba(248,113,113,0.12);color:#F87171;}
+html[data-theme='dark'] .b-running{background:rgba(251,191,36,0.12);color:#FBBF24;}
+html[data-theme='dark'] .b-pending{background:#152840;color:#4A6880;}
+html[data-theme='dark'] .b-prod{background:rgba(248,113,113,0.12);color:#F87171;}
+html[data-theme='dark'] .d-add{background:rgba(52,211,153,0.08);color:#34D399;}
+html[data-theme='dark'] .d-add .dln{background:rgba(52,211,153,0.05);}
+html[data-theme='dark'] .d-rem{background:rgba(248,113,113,0.08);color:#F87171;}
+html[data-theme='dark'] .d-rem .dln{background:rgba(248,113,113,0.05);}
+html[data-theme='dark'] .d-same{color:#7898B8;}
+html[data-theme='dark'] .d-pad{background:#102030;opacity:0.6;}
+html[data-theme='dark'] .env-dev{background:rgba(52,211,153,0.12);color:#34D399;}
+html[data-theme='dark'] .env-uat{background:rgba(251,191,36,0.12);color:#FBBF24;}
+html[data-theme='dark'] .env-prod{background:rgba(248,113,113,0.12);color:#F87171;}
+html[data-theme='dark'] .env-custom{background:rgba(96,165,250,0.12);color:#60A5FA;}
+html[data-theme='dark'] .drop-zone{background:#102030;border-color:#1E3860;}
+html[data-theme='dark'] .drop-zone:hover,html[data-theme='dark'] .drop-zone.over{background:rgba(227,24,55,0.07);}
+html[data-theme='dark'] .cmp-mode-btn.active{color:#E31837;}
+html[data-theme='dark'] .logbox{background:#020A12;border-color:#1A2F48;}
+html[data-theme='dark'] .dln{background:#0C1A28;border-right-color:#1A2F48;}
+html[data-theme='dark'] .diff-box{background:#06101C;}
+html[data-theme='dark'] .prof-card{border-color:#1A2F48;}
+html[data-theme='dark'] .card{background:#0C1A28;border-color:#1A2F48;}
+html[data-theme='dark'] .modal{background:#0C1A28;border-color:#1E3860;}
+html[data-theme='dark'] .fg input,html[data-theme='dark'] .fg select,html[data-theme='dark'] .fg textarea{background:#102030;border-color:#1E3860;color:#E2EDF8;}
+html[data-theme='dark'] .sidebar{background:#0C1A28;border-right-color:#1A2F48;}
+html[data-theme='dark'] .htable th{background:#102030;}
+html[data-theme='dark'] .htable tbody tr:hover td{background:#102030;}
+html[data-theme='dark'] .btn{background:#0C1A28;border-color:#1E3860;color:#7898B8;}
+html[data-theme='dark'] .btn:hover{background:#152840;color:#E2EDF8;}
+html[data-theme='dark'] .btn.primary{background:#E31837;color:#fff;border-color:#E31837;box-shadow:0 2px 8px rgba(227,24,55,0.4);}
+html[data-theme='dark'] .btn.primary:hover{background:#C01530;}
+html[data-theme='dark'] .btn.success{color:#34D399;border-color:#34D399;}
+html[data-theme='dark'] .btn.danger{color:#F87171;border-color:#F87171;}
+html[data-theme='dark'] .tb-pck{background:#1a0f2e;color:#C084FC;}
+html[data-theme='dark'] .tb-prc{background:#0a1428;color:#60A5FA;}
+html[data-theme='dark'] .tb-fnc{background:#0a1e1e;color:#2DD4BF;}
+html[data-theme='dark'] .tb-trg{background:#2a0810;color:#E31837;}
+html[data-theme='dark'] .tb-vw{background:#1e1800;color:#FBBF24;}
+html[data-theme='dark'] .tb-typ{background:#2d0a1e;color:#f472b6;}
+html[data-theme='dark'] .tb-sql{background:#152840;color:#7898B8;}
+html[data-theme='dark'] .sel-inline{background:#102030;border-color:#1E3860;color:#E2EDF8;}
+html[data-theme='dark'] .st-ok  {color:#34D399;background:rgba(52,211,153,0.12);border-color:rgba(52,211,153,0.3);}
+html[data-theme='dark'] .st-err {color:#F87171;background:rgba(248,113,113,0.12);border-color:rgba(248,113,113,0.3);}
+html[data-theme='dark'] .st-warn{color:#FBBF24;background:rgba(251,191,36,0.12);border-color:rgba(251,191,36,0.3);}
+html[data-theme='dark'] .st-autobk{color:#FBBF24;background:rgba(251,191,36,0.1);}
+html[data-theme='dark'] .res-ok  {background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.35);}
+html[data-theme='dark'] .res-err {background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.35);}
+html[data-theme='dark'] .res-warn{background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.35);}
+html[data-theme='dark'] .row-error{background:rgba(248,113,113,0.05);}
+
+/* ── LIGHT OVERRIDES ─────────────────────────────────────────────────── */
+html[data-theme='light'] .b-done{background:#dcfce7;color:#15803d;}
+html[data-theme='light'] .b-error{background:#fee2e2;color:#dc2626;}
+html[data-theme='light'] .b-running{background:#fef9c3;color:#b45309;}
+html[data-theme='light'] .b-pending{background:#EEF2F7;color:#6B7280;}
+html[data-theme='light'] .b-prod{background:#fee2e2;color:#dc2626;}
+html[data-theme='light'] .d-add{background:#dcfce7;}
+html[data-theme='light'] .d-add .dln{background:#bbf7d0;}
+html[data-theme='light'] .d-rem{background:#fee2e2;}
+html[data-theme='light'] .d-rem .dln{background:#fecaca;}
+html[data-theme='light'] .d-same{color:#374151;}
+html[data-theme='light'] .d-pad{background:#F5F7FA;opacity:0.8;}
+html[data-theme='light'] .diff-box{background:#fff;}
+html[data-theme='light'] .dln{background:#F5F7FA;border-right-color:#D8DFEE;}
+html[data-theme='light'] .prof-card{box-shadow:0 2px 8px rgba(10,25,60,0.07);}
+html[data-theme='light'] .cmp-mode-btn.active{color:var(--accent);}
+html[data-theme='light'] .ldim{color:#6B7280;}
+html[data-theme='light'] .logbox{background:#0F172A;}
+html[data-theme='light'] .ftable tr.row-selected td{background:rgba(227,24,55,0.04);}
+#bkBtn:hover,#runBtn:hover{background:#C01530!important;box-shadow:0 4px 14px rgba(227,24,55,0.4)!important;}
+#bkBtn:disabled,#runBtn:disabled{background:#9ca3af!important;box-shadow:none!important;cursor:not-allowed!important;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo" onclick="location.reload()" style="cursor:pointer;" title="Refresh page">
+    <img src="/static/hdfc_logo.webp" alt="HDFC Securities" style="height:38px;width:auto;object-fit:contain;pointer-events:none;">
+    <div style="width:1px;height:26px;background:rgba(255,255,255,0.2);margin:0 6px;"></div>
+    <div>
+      <div style="font-size:13px;font-weight:700;color:#fff;line-height:1.2;letter-spacing:0.01em;">DB Deploy Automation</div>
+      <div style="font-size:9px;color:rgba(200,216,232,0.45);font-weight:400;letter-spacing:0.05em;margin-top:1px;">TSGFO Team</div>
+    </div>
+  </div>
+  <div class="nav" style="background:transparent;border:none;flex:1;justify-content:center;">
+    <button class="nav-btn active" onclick="showPage('deploy')">DEPLOY</button>
+    <button class="nav-btn" onclick="showPage('compare')">COMPARE</button>
+    <button class="nav-btn" onclick="showPage('profiles')">PROFILES</button>
+    <button class="nav-btn" onclick="showPage('history')">HISTORY</button>
+    <button class="nav-btn" id="nav-audit" onclick="showPage('audit')">AUDIT LOG</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+    <!-- Active profile pill -->
+    <div class="profile-pill"><div class="pdot" id="pdot"></div><span id="pill-text">no profile</span></div>
+    <!-- Divider -->
+    <div style="width:1px;height:22px;background:rgba(255,255,255,0.15);"></div>
+    <!-- Theme toggle -->
+    <button id="themeBtn" onclick="toggleTheme()" title="Toggle dark/light theme"
+      style="background:none;border:none;cursor:pointer;font-size:16px;color:rgba(255,255,255,0.7);padding:2px 4px;line-height:1;transition:color 0.15s;"
+      onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.7)'">🌙</button>
+    <!-- Divider -->
+    <div style="width:1px;height:22px;background:rgba(255,255,255,0.15);"></div>
+    <!-- User info + actions -->
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;">
+        <span style="font-size:11px;font-weight:600;color:#fff;font-family:var(--mono);">{{ username }}</span>
+        <span id="topbar-role" style="font-size:9px;color:rgba(200,216,232,0.45);letter-spacing:0.06em;text-transform:uppercase;"></span>
+      </div>
+      <button onclick="openChpw()" title="Change password"
+        style="display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:5px;
+               border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);
+               color:rgba(255,255,255,0.85);font-size:10px;font-family:var(--mono);font-weight:600;
+               cursor:pointer;transition:all 0.15s;letter-spacing:0.04em;white-space:nowrap;"
+        onmouseover="this.style.background='rgba(255,255,255,0.16)'" onmouseout="this.style.background='rgba(255,255,255,0.08)'">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Password
+      </button>
+      <a href="/logout"
+        style="display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:5px;
+               border:1px solid rgba(227,24,55,0.5);background:rgba(227,24,55,0.15);
+               color:#fff;font-size:10px;font-family:var(--mono);font-weight:600;
+               cursor:pointer;text-decoration:none;transition:all 0.15s;letter-spacing:0.04em;white-space:nowrap;"
+        onmouseover="this.style.background='rgba(227,24,55,0.3)'" onmouseout="this.style.background='rgba(227,24,55,0.15)'">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+      </a>
+    </div>
+  </div>
+</div>
+
+{% if not oracle_ok %}
+<div style="background:#1a1000;padding:6px 20px;font-size:11px;color:var(--yellow);flex-shrink:0;">⚠ Run: pip install oracledb reportlab flask — then restart app.py</div>
+{% endif %}
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sb-lbl">Filter Type</div>
+    <div class="sb-item active" onclick="filterType('all',this)">ALL<span class="ct" id="ct-all">0</span></div>
+    <div class="sb-item" onclick="filterType('pck',this)"><span style="color:var(--purple)">■</span>PKG<span class="ct" id="ct-pck">0</span></div>
+    <div class="sb-item" onclick="filterType('prc',this)"><span style="color:var(--blue)">■</span>PRC<span class="ct" id="ct-prc">0</span></div>
+    <div class="sb-item" onclick="filterType('fnc',this)"><span style="color:var(--teal)">■</span>FNC<span class="ct" id="ct-fnc">0</span></div>
+    <div class="sb-item" onclick="filterType('trg',this)"><span style="color:var(--accent)">■</span>TRG<span class="ct" id="ct-trg">0</span></div>
+    <div class="sb-item" onclick="filterType('vw',this)"><span style="color:var(--yellow)">■</span>VW<span class="ct" id="ct-vw">0</span></div>
+    <div class="sb-item" onclick="filterType('typ',this)"><span style="color:#be185d">■</span>TYP<span class="ct" id="ct-typ">0</span></div>
+    <div class="sb-item" onclick="filterType('sql',this)"><span style="color:var(--text2)">■</span>SQL<span class="ct" id="ct-sql">0</span></div>
+    <div class="sb-lbl">Actions</div>
+    <div class="sb-item" onclick="clearFiles()">✕ Clear files</div>
+    <div class="sb-item" onclick="resetStatus()">↺ Reset status</div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ DEPLOY PAGE ══════════════════════════════════════════════ -->
+    <div class="page active" id="page-deploy">
+
+      <!-- STEP 1 — Profile -->
+      <div class="card" id="prof-banner" style="border-left:3px solid #E31837;">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;">
+            <span class="step-num">1</span>
+            <span style="font-size:8px;color:var(--text3);letter-spacing:0.05em;font-family:var(--mono);">PROFILE</span>
+          </div>
+          <div style="width:1px;height:36px;background:var(--border);"></div>
+          <div style="flex:1;">
+            <div style="font-size:12px;font-weight:600;color:var(--text);">No profile selected</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px;">Go to PROFILES tab to add and select a database connection</div>
+          </div>
+          <button class="btn primary" onclick="showPage('profiles')" style="white-space:nowrap;">Select Profile →</button>
+        </div>
+      </div>
+
+      <!-- Stats bar (visible after upload) -->
+      <div id="stats-row" style="display:none;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px;">
+        <div class="stat"><div class="stat-label">Total Files</div><div class="stat-val" id="st-total">0</div></div>
+        <div class="stat"><div class="stat-label">Backed Up</div><div class="stat-val" style="color:var(--green)" id="st-backed">0</div></div>
+        <div class="stat"><div class="stat-label">Deployed</div><div class="stat-val" style="color:var(--green)" id="st-deployed">0</div></div>
+        <div class="stat"><div class="stat-label">Errors</div><div class="stat-val" style="color:var(--red)" id="st-errors">0</div></div>
+        <div class="stat"><div class="stat-label">Pending</div><div class="stat-val" style="color:var(--yellow)" id="st-pending">0</div></div>
+      </div>
+
+      <!-- STEP 2 — Upload -->
+      <div class="card" style="border-left:3px solid #E31837;">
+        <div class="step-card-hd">
+          <span class="step-num">2</span>
+          <span class="step-title">Upload Deployment Files</span>
+          <span class="step-desc">— Drag & drop or click to browse</span>
+        </div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div style="font-size:36px;margin-bottom:8px;opacity:0.5;">📂</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">Drop files here or click to browse</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:14px;">Supports multiple files at once</div>
+          <div class="ext-row">
+            <span class="ext-tag">.pck — Package</span>
+            <span class="ext-tag">.prc — Procedure</span>
+            <span class="ext-tag">.fnc — Function</span>
+            <span class="ext-tag">.trg — Trigger</span>
+            <span class="ext-tag">.vw — View</span>
+            <span class="ext-tag">.tps — Type Spec</span>
+            <span class="ext-tag">.tpb — Type Body</span>
+            <span class="ext-tag">.sql — SQL Script</span>
+          </div>
+        </div>
+        <input type="file" id="fileInput" multiple accept=".pck,.prc,.fnc,.trg,.vw,.tps,.tpb,.sql" style="display:none;" onchange="handleFiles(this.files)">
+      </div>
+
+      <!-- STEP 3 — Files Queue -->
+      <div class="card" id="file-card" style="display:none;border-left:3px solid #E31837;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div class="step-card-hd" style="margin:0;">
+            <span class="step-num">3</span>
+            <span class="step-title">Files Queued</span>
+            <span class="step-desc">— Review and select files to deploy</span>
+          </div>
+        </div>
+        <table class="ftable">
+          <thead><tr>
+            <th style="width:40px;text-align:center;"><input class="fchk" type="checkbox" id="chkAll" onchange="toggleAll(this)"></th>
+            <th>File Name &amp; Type</th>
+            <th>Object Name</th>
+            <th>Size</th>
+            <th>Backup</th>
+            <th>Deploy Status</th>
+            <th style="width:36px;"></th>
+          </tr></thead>
+          <tbody id="ftbody"></tbody>
+        </table>
+      </div>
+
+      <!-- STEP 4 — Execute -->
+      <div class="card" style="border-left:3px solid #E31837;">
+        <div class="step-card-hd" style="margin-bottom:14px;">
+          <span class="step-num">4</span>
+          <span class="step-title">Execute</span>
+          <span class="step-desc">— Tick files above · ⬇ Backup DDL (object files) · ⚡ Deploy (auto-backs up DML tables for .sql)</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:10px;margin-bottom:12px;align-items:stretch;">
+
+          <!-- Backup button -->
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button id="bkBtn" onclick="backupFromDB()" style="
+              width:100%;flex:1;padding:14px 16px;
+              background:#E31837;color:#fff;border:none;border-radius:8px;
+              font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;
+              letter-spacing:0.05em;transition:background 0.15s,box-shadow 0.15s;
+              box-shadow:0 2px 8px rgba(227,24,55,0.25);display:flex;
+              align-items:center;justify-content:center;gap:6px;">
+              ⬇ Backup from DB
+            </button>
+            <div style="font-size:9px;color:var(--text3);text-align:center;line-height:1.4;">
+              Optional · DDL backup for .pck/.prc/.fnc/.trg/.vw only
+            </div>
+          </div>
+
+          <!-- Deploy button -->
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button id="runBtn" onclick="runDeploy()" style="
+              width:100%;flex:1;padding:14px 16px;
+              background:#E31837;color:#fff;border:none;border-radius:8px;
+              font-family:var(--mono);font-size:13px;font-weight:700;cursor:pointer;
+              letter-spacing:0.05em;transition:background 0.15s,box-shadow 0.15s;
+              box-shadow:0 2px 8px rgba(227,24,55,0.25);display:flex;
+              align-items:center;justify-content:center;gap:8px;">
+              ⚡ Deploy Selected
+            </button>
+            <div style="font-size:9px;color:var(--text3);text-align:center;line-height:1.4;">
+              Runs selected files · .sql DML tables auto-backed · Status shown per file
+            </div>
+          </div>
+
+          <!-- Reset button -->
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button onclick="resetStatus()" style="
+              padding:14px 18px;background:transparent;color:var(--text2);
+              border:1.5px solid var(--border2);border-radius:8px;
+              font-family:var(--mono);font-size:11px;font-weight:600;cursor:pointer;
+              letter-spacing:0.04em;transition:all 0.15s;white-space:nowrap;">
+              ↺ Reset
+            </button>
+            <div style="font-size:9px;color:var(--text3);text-align:center;line-height:1.4;">
+              Clear log &amp; status
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Deploy result summary banner -->
+        <div id="deploy-result" style="display:none;"></div>
+
+        <!-- Log output -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:9px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);">Deployment Log</span>
+          <span style="font-size:9px;color:var(--text3);font-family:var(--mono);">Live output</span>
+        </div>
+        <div class="logbox" id="logBox" style="height:200px;">
+          <div class="ll"><span class="lts">--:--:--</span><span class="ldim">Ready. Select a profile, upload files, tick files in Step 3, then click Deploy.</span></div>
+        </div>
+      </div>
+
+      <!-- ── INVALID OBJECTS ─────────────────────────────────────────── -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="card-hd" style="margin:0;">Invalid Objects</span>
+            <span id="inv-count-badge" style="display:none;font-size:10px;font-family:var(--mono);font-weight:600;background:var(--bg4);border:1px solid var(--border2);padding:2px 8px;border-radius:10px;color:var(--red);"></span>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="invFindBtn" onclick="findInvalidObjects()">🔍 Find Invalid</button>
+            <button class="btn primary" id="invRecompAllBtn" onclick="recompileInvalid(null)" style="display:none;">⚡ Recompile All</button>
+            <button class="btn" id="invRecompSelBtn" onclick="recompileSelected()" style="display:none;">⚡ Recompile Selected</button>
+          </div>
+        </div>
+        <div id="inv-empty" style="display:none;font-size:11px;color:var(--green);padding:4px 0;">✓ No invalid objects found.</div>
+        <div id="inv-table-wrap" style="display:none;">
+          <table class="ftable">
+            <thead><tr>
+              <th style="width:28px;"><input type="checkbox" id="invChkAll" onchange="toggleInvAll(this)"></th>
+              <th>Object Name</th>
+              <th>Type</th>
+              <th>Last DDL</th>
+              <th style="width:90px;text-align:center;">Action</th>
+            </tr></thead>
+            <tbody id="inv-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ COMPARE PAGE ═════════════════════════════════════════════ -->
+    <div class="page" id="page-compare">
+      <div class="sec-hd">
+        <div><div class="sec-title">Compare DB Objects</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px;">File vs File · File vs DB · DB vs DB · Bulk Compare · Text Editor</div></div>
+        <div class="btn-row">
+          <button class="btn success" onclick="runCompare()">▶ Run Compare</button>
+          <button class="btn" onclick="savePDF()">⬇ Save PDF</button>
+          <button class="btn" onclick="downloadHTMLReport(lastDiff)">⬇ HTML Report</button>
+        </div>
+      </div>
+
+      <!-- MODE TABS -->
+      <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px;">
+        <div style="display:flex;border-bottom:1px solid var(--border);">
+          <button class="cmp-mode-btn active" id="cmpTab1" onclick="setCmpTab('ff')">📄 File vs File</button>
+          <button class="cmp-mode-btn" id="cmpTab2" onclick="setCmpTab('fdb')">📄 File vs DB</button>
+          <button class="cmp-mode-btn" id="cmpTab3" onclick="setCmpTab('dbdb')">🗄 DB vs DB</button>
+          <button class="cmp-mode-btn" id="cmpTab4" onclick="setCmpTab('bulk')">📦 Bulk Compare</button>
+          <button class="cmp-mode-btn" id="cmpTab5" onclick="setCmpTab('text')">✏ Text Editor</button>
+        </div>
+
+        <!-- FILE VS FILE -->
+        <div id="cmp-ff" style="padding:16px;">
+          <div class="grid2" style="margin-bottom:10px;">
+            <div class="fg">
+              <label>LEFT — File</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="ff-left-lbl" placeholder="No file selected" readonly style="flex:1;">
+                <button class="btn" onclick="document.getElementById('ffLeftIn').click()">Browse</button>
+                <input type="file" id="ffLeftIn" accept=".pck,.prc,.fnc,.trg,.vw,.tps,.tpb,.sql" style="display:none;" onchange="loadFFFile(this,'left')">
+              </div>
+            </div>
+            <div class="fg">
+              <label>RIGHT — File</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="ff-right-lbl" placeholder="No file selected" readonly style="flex:1;">
+                <button class="btn" onclick="document.getElementById('ffRightIn').click()">Browse</button>
+                <input type="file" id="ffRightIn" accept=".pck,.prc,.fnc,.trg,.vw,.tps,.tpb,.sql" style="display:none;" onchange="loadFFFile(this,'right')">
+              </div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--mono);">Compare two local files directly. No DB connection needed. Object name auto-detected from filename.</div>
+        </div>
+
+        <!-- FILE VS DB -->
+        <div id="cmp-fdb" style="padding:16px;display:none;">
+          <div class="grid2" style="margin-bottom:10px;">
+            <div class="fg">
+              <label>LEFT — File</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="fdb-file-lbl" placeholder="No file selected" readonly style="flex:1;">
+                <button class="btn" onclick="document.getElementById('fdbFileIn').click()">Browse</button>
+                <input type="file" id="fdbFileIn" accept=".pck,.prc,.fnc,.trg,.vw,.tps,.tpb,.sql" style="display:none;" onchange="loadFDBFile(this)">
+              </div>
+            </div>
+            <div class="fg">
+              <label>RIGHT — Database Profile</label>
+              <select id="fdb-right-prof" class="sel-inline"><option value="">-- Select Profile --</option></select>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="fg"><label>Object Name (auto-detected)</label>
+              <input type="text" id="fdb-obj" placeholder="e.g. PK_RMS_SOD_WORK_EXTENDED">
+            </div>
+            <div class="fg"><label>Object Type</label>
+              <select id="fdb-type" class="sel-inline">
+                <option>PACKAGE</option><option>PACKAGE BODY</option>
+                <option>PROCEDURE</option><option>FUNCTION</option><option>TRIGGER</option><option>VIEW</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- DB VS DB -->
+        <div id="cmp-dbdb" style="padding:16px;display:none;">
+          <div class="grid2" style="margin-bottom:10px;">
+            <div class="fg"><label>LEFT — Database Profile</label>
+              <select id="dbdb-left-prof" class="sel-inline"><option value="">-- Select Profile --</option></select>
+            </div>
+            <div class="fg"><label>RIGHT — Database Profile</label>
+              <select id="dbdb-right-prof" class="sel-inline"><option value="">-- Select Profile --</option></select>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="fg"><label>Object Name</label>
+              <input type="text" id="dbdb-obj" placeholder="e.g. PK_RMS_SOD_WORK_EXTENDED">
+            </div>
+            <div class="fg"><label>Object Type</label>
+              <select id="dbdb-type" class="sel-inline">
+                <option>PACKAGE</option><option>PACKAGE BODY</option>
+                <option>PROCEDURE</option><option>FUNCTION</option><option>TRIGGER</option><option>VIEW</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- BULK COMPARE -->
+        <div id="cmp-bulk" style="padding:16px;display:none;">
+          <div class="grid2" style="margin-bottom:12px;">
+            <div>
+              <div style="font-size:10px;font-weight:600;color:var(--text2);margin-bottom:8px;letter-spacing:0.05em;text-transform:uppercase;">LEFT — Local Files</div>
+              <div class="btn-row" style="margin-bottom:6px;">
+                <button class="btn" onclick="document.getElementById('blLeftIn').click()">Select Files</button>
+                <button class="btn" onclick="document.getElementById('blLeftFolder').click()">Select Folder</button>
+                <input type="file" id="blLeftIn" multiple accept=".pck,.prc,.fnc,.trg,.vw,.tps,.tpb,.sql" style="display:none;" onchange="loadBulkFiles(this,'left')">
+                <input type="file" id="blLeftFolder" multiple webkitdirectory style="display:none;" onchange="loadBulkFiles(this,'left')">
+              </div>
+              <div id="bl-left-count" style="font-size:11px;color:var(--text3);font-family:var(--mono);">No files selected</div>
+            </div>
+            <div>
+              <div style="font-size:10px;font-weight:600;color:var(--text2);margin-bottom:8px;letter-spacing:0.05em;text-transform:uppercase;">RIGHT SOURCE</div>
+              <div class="btn-row" style="margin-bottom:8px;">
+                <button class="btn" id="blRightFilesBtn" onclick="setBulkSrc('right','files')">Files</button>
+                <button class="btn active" id="blRightDbBtn" onclick="setBulkSrc('right','db')" style="border-color:var(--accent);color:var(--accent);">Database</button>
+              </div>
+              <div id="bl-right-files" style="display:none;">
+                <div class="btn-row" style="margin-bottom:6px;">
+                  <button class="btn" onclick="document.getElementById('blRightIn').click()">Select Files</button>
+                  <button class="btn" onclick="document.getElementById('blRightFolder').click()">Select Folder</button>
+                  <input type="file" id="blRightIn" multiple accept=".pck,.prc,.fnc,.trg,.vw,.tps,.tpb,.sql" style="display:none;" onchange="loadBulkFiles(this,'right')">
+                  <input type="file" id="blRightFolder" multiple webkitdirectory style="display:none;" onchange="loadBulkFiles(this,'right')">
+                </div>
+                <div id="bl-right-count" style="font-size:11px;color:var(--text3);font-family:var(--mono);">No files selected</div>
+              </div>
+              <div id="bl-right-db">
+                <div class="fg"><label>Database Profile</label>
+                  <select id="bl-right-prof" class="sel-inline"><option value="">-- Select Profile --</option></select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--mono);">Objects matched by filename. Click a row to view the diff.</div>
+        </div>
+
+        <!-- TEXT EDITOR (PASTE) -->
+        <div id="cmp-text" style="padding:16px;display:none;">
+          <div class="grid2" style="margin-bottom:10px;">
+            <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:8px;overflow:hidden;">
+              <div style="display:flex;align-items:center;background:var(--bg3);border-bottom:1px solid var(--border);padding:6px 10px;gap:8px;">
+                <span style="font-size:9px;font-weight:700;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;flex-shrink:0;">LEFT</span>
+                <input type="text" id="text-left-lbl" placeholder="name / version (used in report)" style="flex:1;background:transparent;border:none;outline:none;font-family:var(--mono);font-size:11px;color:var(--text);padding:0;">
+                <button class="btn danger" onclick="clearTextSide('left')" style="font-size:9px;padding:2px 8px;line-height:1.4;flex-shrink:0;">✕</button>
+              </div>
+              <textarea id="text-left-content" rows="12" placeholder="Paste SQL / PL-SQL content here…" style="width:100%;background:var(--bg);border:none;outline:none;font-family:var(--mono);font-size:11px;color:var(--text);padding:10px;resize:vertical;line-height:1.55;min-height:220px;"></textarea>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:8px;overflow:hidden;">
+              <div style="display:flex;align-items:center;background:var(--bg3);border-bottom:1px solid var(--border);padding:6px 10px;gap:8px;">
+                <span style="font-size:9px;font-weight:700;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;flex-shrink:0;">RIGHT</span>
+                <input type="text" id="text-right-lbl" placeholder="name / version (used in report)" style="flex:1;background:transparent;border:none;outline:none;font-family:var(--mono);font-size:11px;color:var(--text);padding:0;">
+                <button class="btn danger" onclick="clearTextSide('right')" style="font-size:9px;padding:2px 8px;line-height:1.4;flex-shrink:0;">✕</button>
+              </div>
+              <textarea id="text-right-content" rows="12" placeholder="Paste SQL / PL-SQL content here…" style="width:100%;background:var(--bg);border:none;outline:none;font-family:var(--mono);font-size:11px;color:var(--text);padding:10px;resize:vertical;line-height:1.55;min-height:220px;"></textarea>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+            <div style="font-size:11px;color:var(--text3);font-family:var(--mono);">Paste any text directly into both panels. Diff is computed instantly in the browser — no file or DB connection required.</div>
+            <button class="btn danger" onclick="clearTextAll()" style="font-size:10px;padding:4px 14px;flex-shrink:0;margin-left:12px;">↺ Clear All</button>
+          </div>
+        </div>
+
+        <div style="padding:8px 16px;border-top:1px solid var(--border);display:flex;align-items:center;">
+          <div id="cmp-status" style="font-size:11px;color:var(--text2);font-family:var(--mono);"></div>
+        </div>
+      </div>
+
+      <!-- BULK RESULTS -->
+      <div id="bulk-results" style="display:none;">
+        <div class="card">
+          <div class="card-hd">Bulk Results — Click row to view diff</div>
+          <table class="bulk-table" id="bulk-table">
+            <thead><tr>
+              <th>Object</th><th>Type</th><th>Left Lines</th><th>Right Lines</th>
+              <th>+Added</th><th>-Removed</th><th>Changes</th><th>Result</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="bulk-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DIFF RESULT -->
+      <div id="diff-result" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div id="diff-heading" style="font-size:12px;font-weight:600;color:var(--text2);font-family:var(--mono);"></div>
+          <button class="btn" onclick="document.getElementById('diff-result').style.display='none';" style="font-size:10px;padding:4px 10px;">✕ Close</button>
+        </div>
+        <div class="cmp-sum" id="cmp-sum"></div>
+        <div class="cmp-grid">
+          <div class="cmp-panel">
+            <div class="cmp-panel-hd"><div class="cmp-title" id="left-title">LEFT</div></div>
+            <div class="diff-box" id="left-diff"></div>
+          </div>
+          <div class="cmp-panel">
+            <div class="cmp-panel-hd"><div class="cmp-title" id="right-title">RIGHT</div></div>
+            <div class="diff-box" id="right-diff"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty" id="cmp-empty">Select a mode above and click ▶ Run Compare</div>
+    </div>
+
+    <!-- ══ PROFILES PAGE ════════════════════════════════════════════ -->
+    <div class="page" id="page-profiles">
+      <div class="sec-hd">
+        <div><div class="sec-title">Database Profiles</div><div style="font-size:11px;color:var(--text2);">DEV · UAT · PROD · CUSTOM</div></div>
+        <button class="btn primary" id="add-profile-btn" onclick="openModal()">+ Add Profile</button>
+      </div>
+      <div class="prof-grid" id="prof-grid"></div>
+      <div class="empty" id="prof-empty" style="display:none;">No profiles yet. Click "+ Add Profile".</div>
+
+      <!-- ── USER MANAGEMENT ──────────────────────────────────────── -->
+      <div class="card" id="user-mgmt-card" style="margin-top:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span class="card-hd" style="margin:0;">User Management</span>
+          <button class="btn primary" onclick="openUserModal()">+ Add User</button>
+        </div>
+        <table class="ftable" id="users-table">
+          <thead><tr><th>Username</th><th>Role</th><th style="width:120px;">Action</th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- ══ HISTORY PAGE ══════════════════════════════════════════════ -->
+    <div class="page" id="page-history">
+      <div class="sec-hd">
+        <div><div class="sec-title">Deployment History</div></div>
+        <button class="btn danger" onclick="clearHistory()">Clear</button>
+      </div>
+      <div class="card">
+        <table class="htable">
+          <thead><tr>
+            <th>Timestamp</th><th>Profile</th><th>Env</th><th>File</th>
+            <th>Type</th><th>Backup</th><th>Deploy</th><th>Status</th>
+          </tr></thead>
+          <tbody id="hist-tbody"></tbody>
+        </table>
+        <div class="empty" id="hist-empty">No history yet.</div>
+      </div>
+    </div>
+
+    <!-- ══ AUDIT LOG PAGE ════════════════════════════════════════════ -->
+    <div class="page" id="page-audit">
+      <div class="sec-hd">
+        <div>
+          <div class="sec-title">Audit Log</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;">Every action — deploy, backup, recompile, login, logout, profile and user changes — recorded per user</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="exportAuditCSV()">⬇ Export CSV</button>
+          <button class="btn danger" onclick="clearAuditLog()">Clear Log</button>
+        </div>
+      </div>
+      <div class="card" style="padding:12px 16px;margin-bottom:12px;">
+        <div class="btn-row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div class="fg" style="min-width:150px;"><label>Action</label>
+            <select id="af-action" onchange="loadAudit()">
+              <option value="">All</option>
+              <option value="login">Login</option>
+              <option value="login_failed">Login Failed</option>
+              <option value="logout">Logout</option>
+              <option value="deploy">Deploy</option>
+              <option value="backup">Backup</option>
+              <option value="recompile">Recompile</option>
+              <option value="profile_saved">Profile Saved</option>
+              <option value="profile_deleted">Profile Deleted</option>
+              <option value="user_saved">User Saved</option>
+              <option value="user_deleted">User Deleted</option>
+              <option value="password_changed">Password Changed</option>
+              <option value="history_cleared">History Cleared</option>
+              <option value="audit_cleared">Audit Cleared</option>
+            </select>
+          </div>
+          <div class="fg" style="min-width:100px;"><label>Environment</label>
+            <select id="af-env" onchange="loadAudit()">
+              <option value="">All</option><option value="DEV">DEV</option>
+              <option value="UAT">UAT</option><option value="PROD">PROD</option>
+            </select>
+          </div>
+          <div class="fg" style="min-width:100px;"><label>Result</label>
+            <select id="af-result" onchange="loadAudit()">
+              <option value="">All</option><option value="success">Success</option>
+              <option value="error">Error</option><option value="partial">Partial</option>
+              <option value="failed">Failed</option>
+            </select>
+          </div>
+          <div class="fg" style="min-width:130px;"><label>User</label>
+            <input type="text" id="af-user" placeholder="username" oninput="loadAudit()">
+          </div>
+          <div class="fg" style="min-width:130px;"><label>From Date</label>
+            <input type="date" id="af-date-from" onchange="loadAudit()">
+          </div>
+          <div class="fg" style="min-width:130px;"><label>To Date</label>
+            <input type="date" id="af-date-to" onchange="loadAudit()">
+          </div>
+          <button class="btn" onclick="resetAuditFilters()">Reset</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <table class="htable">
+          <thead><tr>
+            <th>Timestamp</th><th>User</th><th>IP</th><th>Action</th>
+            <th>Profile / Target</th><th>Env</th><th>Object / Detail</th>
+            <th>Type</th><th>Stmts</th><th>Result</th>
+          </tr></thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+        <div class="empty" id="audit-empty" style="display:none;padding:16px;">No audit entries yet.</div>
+        <div id="audit-pages" style="display:flex;justify-content:center;gap:6px;padding:10px;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- AUDIT DETAIL MODAL -->
+<div class="overlay" id="auditModal">
+  <div class="modal" style="width:680px;">
+    <div class="modal-title">Audit Entry Detail</div>
+    <pre id="auditDetail" style="font-size:11px;font-family:var(--mono);white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:12px;border-radius:6px;max-height:55vh;overflow-y:auto;margin:0;"></pre>
+    <div class="modal-footer"><button class="btn" onclick="document.getElementById('auditModal').classList.remove('open')">Close</button></div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div class="overlay" id="chpwModal">
+  <div class="modal" style="width:380px;">
+    <div class="modal-title">Change Password</div>
+    <div class="fg">
+      <label>Current Password</label>
+      <input type="password" id="cpw-current" placeholder="Enter current password" autocomplete="current-password">
+    </div>
+    <div class="fg">
+      <label>New Password</label>
+      <input type="password" id="cpw-new" placeholder="Min 8 characters" autocomplete="new-password">
+    </div>
+    <div class="fg">
+      <label>Confirm New Password</label>
+      <input type="password" id="cpw-confirm" placeholder="Repeat new password" autocomplete="new-password">
+    </div>
+    <div id="cpw-msg" style="font-size:11px;font-family:var(--mono);min-height:18px;margin-bottom:4px;"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeChpw()">Cancel</button>
+      <button class="btn primary" onclick="submitChpw()">Update Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER MODAL -->
+<div class="overlay" id="userModal">
+  <div class="modal" style="width:400px;">
+    <div class="modal-title" id="user-modal-title">Add User</div>
+    <div class="fg"><label>Username</label><input type="text" id="u-username" placeholder="keyur"></div>
+    <div class="fg"><label>Role</label>
+      <select id="u-role"><option value="user">User</option><option value="admin">Admin</option></select>
+    </div>
+    <div class="fg"><label>Password <span style="color:var(--text3)">(leave blank to keep existing)</span></label>
+      <input type="password" id="u-password" placeholder="Enter password">
+    </div>
+    <div id="user-msg" style="font-size:11px;font-family:var(--mono);margin-bottom:8px;"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="document.getElementById('userModal').classList.remove('open')">Cancel</button>
+      <button class="btn primary" onclick="saveUser()">Save User</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Profile</div>
+    <div class="grid2" style="margin-bottom:10px;">
+      <div class="fg"><label>Profile Name</label><input type="text" id="p-name" placeholder="e.g. Production"></div>
+      <div class="fg"><label>Environment</label>
+        <select id="p-env"><option value="dev">DEV</option><option value="uat">UAT</option><option value="prod">PROD</option><option value="custom">CUSTOM</option></select>
+      </div>
+    </div>
+    <div class="grid2" style="margin-bottom:10px;">
+      <div class="fg"><label>Host / IP</label><input type="text" id="p-host" placeholder="192.168.1.100"></div>
+      <div class="fg"><label>Port</label><input type="text" id="p-port" value="1521"></div>
+    </div>
+    <div class="grid3" style="margin-bottom:10px;">
+      <div class="fg"><label>Service Name</label><input type="text" id="p-svc" placeholder="ORCL"></div>
+      <div class="fg"><label>Username</label><input type="text" id="p-user" placeholder="schema_user"></div>
+      <div class="fg"><label>Password</label><input type="password" id="p-pass"></div>
+    </div>
+    <div class="grid2" style="margin-bottom:10px;">
+      <div class="fg"><label>Backup Schema</label><input type="text" id="p-backup_schema" placeholder="PERFSTAT" style="text-transform:uppercase;"></div>
+      <div class="fg"><label style="color:var(--text3);font-size:10px;">Table backups go to: BACKUP_SCHEMA.TABLE_DDMMYYYY</label></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveProfile()">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────────────────
+let profiles=[], activeProfile=null, editingId=null;
+let files=[], selIds=new Set(), sessionId=null, activeFilter='all', deployPoll=null;
+let cmpTab='ff';
+let ffLeft={content:'',name:''}, ffRight={content:'',name:''};
+let fdbFile={content:'',name:''};
+let bulkLeftFiles=[], bulkRightFiles=[];
+let bulkLeftSrc='files', bulkRightSrc='db';
+let lastDiff=null, bulkResults=[];
+
+const ENV_CLS={dev:'env-dev',uat:'env-uat',prod:'env-prod',custom:'env-custom'};
+const ENV_COL={DEV:'#2dd4a0',UAT:'#f5d623',PROD:'#f25c6e',CUSTOM:'#4d9fff'};
+const TYPE_LBL={pck:'Package',prc:'Procedure',fnc:'Function',trg:'Trigger',vw:'View',sql:'SQL'};
+const EXT_TO_OTYPE={'.pck':'PACKAGE','.prc':'PROCEDURE','.fnc':'FUNCTION','.trg':'TRIGGER','.vw':'VIEW','.sql':'UNKNOWN'};
+
+// ── PAGE NAV ─────────────────────────────────────────────────────────
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  ['deploy','compare','profiles','history','audit'].forEach((x,i)=>
+    document.querySelectorAll('.nav-btn')[i]?.classList.toggle('active',x===p));
+  if(p==='profiles'){ renderProfiles(); loadUsers(); }
+  if(p==='history')  loadHistory();
+  if(p==='audit'){ loadAudit(1); }
+}
+
+async function api(url,method='GET',body=null){
+  const opts={method,headers:{'Content-Type':'application/json'}};
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(url,opts);
+  if(r.status===401){window.location.href='/login';return {};}
+  return r.json();
+}
+
+// ── PROFILES ─────────────────────────────────────────────────────────
+async function loadProfiles(){
+  profiles=await api('/api/profiles');
+  renderProfiles();
+  refreshDropdowns();
+}
+
+function renderProfiles(){
+  const grid=document.getElementById('prof-grid');
+  const empty=document.getElementById('prof-empty');
+  if(!profiles.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  grid.innerHTML=profiles.map((p,i)=>`
+    <div class="prof-card ${activeProfile?.id===p.id?'sel':''}">
+      ${activeProfile?.id===p.id?'<div style="position:absolute;top:12px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>':''}
+      <span class="env-tag ${ENV_CLS[p.env]||'env-custom'}">${p.env.toUpperCase()}</span>
+      <div style="font-size:14px;font-weight:600;margin-bottom:4px;">${p.name}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text2);">${p.user}@${p.host}:${p.port}/${p.svc}</div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn primary" onclick="selectProfile('${p.id}')">Use</button>
+        ${currentRole==='admin'?`<button class="btn" onclick="editProfile(${i})">Edit</button>`:''}
+        <button class="btn success" onclick="testConn('${p.id}')">Test</button>
+        ${currentRole==='admin'?`<button class="btn danger" onclick="deleteProfile('${p.id}')">Delete</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function selectProfile(id){
+  activeProfile=profiles.find(p=>p.id===id);
+  const env=activeProfile.env.toUpperCase();
+  const col=ENV_COL[env]||'#4d9fff';
+  document.getElementById('pdot').style.background=col;
+  document.getElementById('pill-text').textContent=activeProfile.name;
+  document.getElementById('prof-banner').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="font-size:22px;">🔌</div>
+      <div style="flex:1;">
+        <div style="font-weight:600;">${activeProfile.name} <span class="env-tag ${ENV_CLS[activeProfile.env]}" style="font-size:9px;">${env}</span></div>
+        <div style="font-size:10px;color:var(--text3);font-family:var(--mono);">${activeProfile.user}@${activeProfile.host}:${activeProfile.port}/${activeProfile.svc}</div>
+      </div>
+      <button class="btn" onclick="showPage('profiles')">Change</button>
+    </div>`;
+  log(`Profile: ${activeProfile.name} [${env}]`,'info');
+  renderProfiles();
+  showPage('deploy');
+}
+
+async function testConn(id){
+  const p=profiles.find(x=>x.id===id);
+  setCmpStatus('Testing connection…','');
+  const res=await api(`/api/profiles/${id}/test`,'POST',p);
+  if(res.ok) alert(`✓ Connected!\nOracle version: ${res.version}`);
+  else alert(`✗ Failed:\n${res.error}`);
+}
+
+function openModal(profile=null,idx=null){
+  editingId=idx!==null?profiles[idx]?.id:null;
+  document.getElementById('modal-title').textContent=idx!==null?'Edit Profile':'Add Profile';
+  const fields={name:'',env:'dev',host:'',port:'1521',svc:'',user:'',pass:'',schema:'',backup_schema:'BACKUP'};
+  if(profile) Object.assign(fields,profile);
+  Object.entries(fields).forEach(([k,v])=>{const el=document.getElementById('p-'+k);if(el)el.value=v;});
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function editProfile(i){openModal(profiles[i],i);}
+
+async function saveProfile(){
+  const data={id:editingId||'',name:document.getElementById('p-name').value.trim(),
+    env:document.getElementById('p-env').value,host:document.getElementById('p-host').value.trim(),
+    port:document.getElementById('p-port').value.trim()||'1521',svc:document.getElementById('p-svc').value.trim(),
+    user:document.getElementById('p-user').value.trim(),pass:document.getElementById('p-pass').value,
+    schema:'',backup_schema:(document.getElementById('p-backup_schema').value.trim()||'BACKUP').toUpperCase()};
+  await api('/api/profiles','POST',data);
+  await loadProfiles();
+  closeModal();
+}
+
+async function deleteProfile(id){
+  if(!confirm('Delete this profile?')) return;
+  if(activeProfile?.id===id){activeProfile=null;document.getElementById('pdot').style.background='var(--text3)';document.getElementById('pill-text').textContent='no profile';}
+  await api(`/api/profiles/${id}`,'DELETE');
+  await loadProfiles();
+}
+
+function refreshDropdowns(){
+  const opts=profiles.map(p=>`<option value="${p.id}">${p.name} [${p.env.toUpperCase()}]</option>`).join('');
+  const blank='<option value="">-- Select Profile --</option>';
+  ['fdb-right-prof','dbdb-left-prof','dbdb-right-prof','bl-right-prof'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.innerHTML=blank+opts;
+  });
+}
+
+// ── DEPLOY FILES ─────────────────────────────────────────────────────
+const dz=document.getElementById('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');handleFiles(e.dataTransfer.files);});
+
+function objNameFromFile(name){return name.replace(/\.[^.]+$/,'').toUpperCase();}
+function extOf(name){return '.'+name.split('.').pop().toLowerCase();}
+
+async function handleFiles(fileList){
+  if(!fileList.length) return;
+  const fd=new FormData();
+  sessionId=sessionId||Date.now().toString();
+  fd.append('session_id',sessionId);
+  let count=0;
+  for(const f of fileList){
+    if(['.pck','.prc','.fnc','.trg','.vw','.tps','.tpb','.sql'].includes(extOf(f.name))){
+      fd.append('files',f); count++;
+    }
+  }
+  if(!count) return;
+  const res=await fetch('/api/deploy/upload',{method:'POST',body:fd});
+  if(res.status===401){window.location.href='/login';return;}
+  const data=await res.json();
+  if(data.ok){
+    const existing=new Set(files.map(f=>f.name));
+    let added=0;
+    data.files.forEach(f=>{
+      if(!existing.has(f.name)){
+        files.push({...f});
+        existing.add(f.name);
+        added++;
+      }
+    });
+    if(added) log(`Added ${added} file(s). Total: ${files.length}`,'info');
+    else log('File(s) already queued — skipped duplicates.','dim');
+    renderFiles(); updateBadges();
+    document.getElementById('file-card').style.display='block';
+    document.getElementById('stats-row').style.display='grid';
+  }
+}
+
+const FILE_ICON={pck:'PKG',prc:'PRC',fnc:'FNC',trg:'TRG',vw:'VW',tps:'TYP',tpb:'TYP',sql:'SQL'};
+const FILE_CSS ={pck:'fi-pck',prc:'fi-prc',fnc:'fi-fnc',trg:'fi-trg',vw:'fi-vw',tps:'fi-typ',tpb:'fi-typ',sql:'fi-sql'};
+const TYPE_FULL={pck:'Package',prc:'Procedure',fnc:'Function',trg:'Trigger',vw:'View',tps:'Type Spec',tpb:'Type Body',sql:'SQL Script'};
+
+function toggleSel(id, checked){
+  if(checked) selIds.add(id); else selIds.delete(id);
+  const ca=document.getElementById('chkAll');
+  if(ca) ca.checked=files.length>0&&files.every(f=>selIds.has(f.id));
+  updateStats();
+}
+
+// Read DIRECTLY from DOM checkboxes — immune to any Set sync issues
+function getSelectedFiles(){
+  const checked=new Set(
+    Array.from(document.querySelectorAll('#ftbody .fchk:checked'))
+         .map(cb=>cb.dataset.fid)
+         .filter(Boolean)
+  );
+  return files.filter(f=>checked.has(f.id)&&f.status!=='done'&&!f.deployed);
+}
+
+function renderFiles(){
+  const tbody=document.getElementById('ftbody');
+  const chkAll=document.getElementById('chkAll');
+  if(chkAll) chkAll.checked=files.length>0&&files.every(f=>selIds.has(f.id));
+  const filtered=activeFilter==='all'?files
+    :activeFilter==='typ'?files.filter(f=>f.ext==='.tps'||f.ext==='.tpb')
+    :files.filter(f=>f.ext==='.'+activeFilter);
+  if(!filtered.length){
+    tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text3);font-size:12px;">No files uploaded yet.</td></tr>`;
+    updateStats(); return;
+  }
+  tbody.innerHTML=filtered.map(f=>{
+    const ri=files.indexOf(f);
+    const e=f.ext.slice(1);
+    const sz=typeof f.size==='string'?f.size:(f.size<1024?f.size+'B':Math.round(f.size/1024)+'KB');
+    const isSql=(e==='sql');
+    const isSel=selIds.has(f.id);
+
+    // Backup status
+    let bk;
+    if(f.backed){
+      bk=`<span class="badge b-done">✓ Backed Up</span>`;
+    } else if(f.status==='backing'){
+      bk=`<span class="badge b-running">Saving…</span>`;
+    } else if(isSql){
+      bk=`<span class="st-autobk">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Auto on Deploy
+          </span>`;
+    } else {
+      bk=`<span style="font-size:10px;color:var(--text4);font-family:var(--mono);">Use ⬇ Backup</span>`;
+    }
+
+    // Deploy status
+    let dp;
+    if(f.deployed)                dp=`<span class="st-ok">✓ Deployed</span>`;
+    else if(f.status==='error')   dp=`<span class="st-err">✗ FAILED</span>`;
+    else if(f.status==='deploying')dp=`<span class="st-warn">⏳ Running…</span>`;
+    else                          dp=`<span style="color:var(--text3);font-size:11px;font-family:var(--mono);">Pending</span>`;
+
+    const rowCls=f.status==='error'?' row-error':'';
+    return `<tr class="${isSel?'row-selected':''}${rowCls}" style="cursor:pointer;"
+      onclick="if(event.target.tagName!=='INPUT'&&event.target.tagName!=='BUTTON'){const nv=!selIds.has('${f.id}');if(nv)selIds.add('${f.id}');else selIds.delete('${f.id}');const chk=this.querySelector('.fchk');if(chk)chk.checked=nv;this.classList.toggle('row-selected',nv);toggleSel('${f.id}',nv);}">
+      <td style="width:40px;text-align:center;">
+        <input class="fchk" type="checkbox" data-fid="${f.id}" ${isSel?'checked':''}
+          onchange="toggleSel('${f.id}',this.checked);this.closest('tr').classList.toggle('row-selected',this.checked);">
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="file-icon ${FILE_CSS[e]||'fi-sql'}">${FILE_ICON[e]||'SQL'}</span>
+          <div>
+            <div class="fname">${f.name}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:1px;">${TYPE_FULL[e]||'SQL Script'}</div>
+          </div>
+        </div>
+      </td>
+      <td class="fobjname">${f.obj_name}</td>
+      <td class="fsize">${sz}</td>
+      <td>${bk}</td>
+      <td>${dp}</td>
+      <td style="width:36px;text-align:center;">
+        <button onclick="event.stopPropagation();selIds.delete('${f.id}');files=files.filter(x=>x.id!=='${f.id}');renderFiles();updateBadges();"
+          style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:2px 6px;border-radius:4px;transition:all 0.1s;"
+          title="Remove file" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+  updateStats();
+}
+
+function updateStats(){
+  document.getElementById('st-total').textContent=files.length;
+  document.getElementById('st-backed').textContent=files.filter(f=>f.backed).length;
+  document.getElementById('st-deployed').textContent=files.filter(f=>f.deployed).length;
+  document.getElementById('st-errors').textContent=files.filter(f=>f.status==='error').length;
+  document.getElementById('st-pending').textContent=files.filter(f=>!f.deployed&&f.status!=='error'&&f.status!=='done').length;
+}
+
+function updateBadges(){
+  document.getElementById('ct-all').textContent=files.length;
+  ['pck','prc','fnc','trg','vw','sql'].forEach(e=>{
+    const el=document.getElementById('ct-'+e);
+    if(el) el.textContent=files.filter(f=>f.ext==='.'+e).length;
+  });
+  // tps + tpb both count under "typ"
+  const typEl=document.getElementById('ct-typ');
+  if(typEl) typEl.textContent=files.filter(f=>f.ext==='.tps'||f.ext==='.tpb').length;
+}
+function filterType(t,el){
+  activeFilter=t;
+  document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  renderFiles();
+}
+function selectAll(){files.forEach(f=>selIds.add(f.id));renderFiles();}
+function deselectAll(){selIds.clear();renderFiles();}
+function toggleAll(chk){if(chk.checked)files.forEach(f=>selIds.add(f.id));else selIds.clear();renderFiles();}
+async function clearFiles(){
+  await api('/api/files/clear','POST');
+  files=[];selIds.clear();sessionId=null;renderFiles();updateBadges();
+  document.getElementById('file-card').style.display='none';
+  document.getElementById('stats-row').style.display='none';
+  log('Cleared.','dim');
+}
+function resetStatus(){
+  if(deployPoll){clearInterval(deployPoll);deployPoll=null;}
+  files.forEach(f=>Object.assign(f,{status:'pending',backed:false,deployed:false}));
+  selIds.clear();
+  renderFiles();updateStats();
+  document.getElementById('logBox').innerHTML='<div class="ll"><span class="lts">--:--:--</span><span class="ldim">Reset. Select files and deploy again.</span></div>';
+  document.getElementById('runBtn').disabled=false;
+  hideDeployResult();
+}
+
+// ── BACKUP FROM DB ────────────────────────────────────────────────────
+async function backupFromDB(){
+  if(!activeProfile){alert('Select a profile first.');return;}
+  const allSel=getSelectedFiles();
+  const sel=allSel.filter(f=>f.ext!=='.sql');
+  if(!allSel.length){alert('No files selected.');return;}
+  if(!sel.length){alert('Backup from DB downloads DDL for object files (.pck/.prc/.fnc/.trg/.vw).\nSQL scripts do not have a DB object to backup — use Deploy directly.');return;}
+  document.getElementById('bkBtn').disabled=true;
+  for(const f of sel){
+    log(`Downloading backup: ${f.obj_name} from ${activeProfile.name}…`,'info');
+    try{
+      const res=await fetch('/api/deploy/backup-download',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({profile_id:activeProfile.id,
+          obj_name:f.obj_name,obj_type:f.obj_type,filename:f.name})
+      });
+      if(res.status===401){window.location.href='/login';return;}
+      const ct=res.headers.get('content-type')||'';
+      if(res.ok && !ct.includes('json')){
+        const blob=await res.blob();
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');
+        a.href=url; a.download=f.name; a.click();
+        URL.revokeObjectURL(url);
+        f.backed=true;
+        log(`  ✓ Downloaded: ${f.name}`,'ok');
+      } else {
+        const d=await res.json();
+        log(`  ✗ ${f.obj_name}: ${d.error}`,'err');
+      }
+    } catch(e){ log(`  ✗ ${f.obj_name}: ${e}`,'err'); }
+  }
+  document.getElementById('bkBtn').disabled=false;
+  renderFiles(); updateStats();
+}
+
+// ── DEPLOY ────────────────────────────────────────────────────────────
+async function runDeploy(){
+  if(!activeProfile){alert('Select a profile first.');return;}
+  const sel=getSelectedFiles();
+  if(!sel.length){alert('No pending files selected.');return;}
+  const deployedIds=new Set(sel.map(f=>f.id));  // capture which files we are deploying
+  // Cancel any stale poll from a previous deploy run
+  if(deployPoll){clearInterval(deployPoll);deployPoll=null;}
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('runBtn').textContent='⏳ Deploying…';
+  hideDeployResult();
+  // Send exact file IDs so server only deploys what frontend selected
+  const res=await api('/api/deploy/run','POST',{
+    profile_id:activeProfile.id,
+    file_ids:sel.map(f=>f.id)
+  });
+  if(!res.ok){log(res.error,'err');document.getElementById('runBtn').disabled=false;document.getElementById('runBtn').textContent='⚡ Deploy Selected';return;}
+  log(`Deploying ${sel.length} file(s) → ${activeProfile.name}`,'info');
+  let lastLen=0;
+  deployPoll=setInterval(async()=>{
+    const entries=await api(`/api/deploy/logs/0`);
+    if(!Array.isArray(entries)) return;
+    entries.slice(lastLen).forEach(entry=>{
+      if(entry.done){
+        clearInterval(deployPoll);deployPoll=null;
+        document.getElementById('runBtn').disabled=false;
+        document.getElementById('runBtn').textContent='⚡ Deploy Selected';
+        loadHistory();
+        // Fetch fresh file statuses from server and update in-place (keep files visible)
+        api('/api/files').then(serverFiles=>{
+          if(!Array.isArray(serverFiles)) return;
+          files.forEach(f=>{
+            const sf=serverFiles.find(x=>x.id===f.id);
+            if(sf){f.status=sf.status;f.deployed=sf.deployed;f.backed=sf.backed;}
+          });
+          // Show deploy result summary
+          const ok=files.filter(f=>deployedIds.has(f.id)&&f.deployed).length;
+          const err=files.filter(f=>deployedIds.has(f.id)&&f.status==='error').length;
+          showDeployResult(deployedIds.size,ok,err);
+          renderFiles();updateStats();updateBadges();
+        });
+        return;
+      }
+      if(entry.msg) log(entry.msg, entry.level||'');
+    });
+    lastLen=entries.length;
+  },800);
+}
+
+function showDeployResult(total,ok,err){
+  const el=document.getElementById('deploy-result');
+  if(!el) return;
+  if(err===0){
+    el.className='res-banner res-ok';
+    el.innerHTML=`<span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--green);">✓ Deployment Complete — ${ok}/${total} deployed successfully</span>`;
+  } else if(ok===0){
+    el.className='res-banner res-err';
+    el.innerHTML=`<span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--red);">✗ Deployment Failed — ${err}/${total} file(s) errored. Check log below.</span>`;
+  } else {
+    el.className='res-banner res-warn';
+    el.innerHTML=`<span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--yellow);">⚠ Partial — ${ok} deployed, ${err} failed. Check log &amp; file statuses below.</span>`;
+  }
+}
+function hideDeployResult(){
+  const el=document.getElementById('deploy-result');
+  if(el){el.className='';el.style.display='none';el.innerHTML='';}
+}
+
+// ── INVALID OBJECTS ───────────────────────────────────────────────────
+async function findInvalidObjects(){
+  if(!activeProfile){alert('Select a profile first');return;}
+  const btn=document.getElementById('invFindBtn');
+  btn.textContent='Finding…';btn.disabled=true;
+  try{
+    const data=await api('/api/invalid-objects','POST',{profile_id:activeProfile.id});
+    if(!data.ok){alert('Error: '+data.error);return;}
+    renderInvalidObjects(data.objects);
+  }finally{btn.textContent='🔍 Find Invalid';btn.disabled=false;}
+}
+
+function renderInvalidObjects(objects){
+  const tbody=document.getElementById('inv-tbody');
+  const wrap=document.getElementById('inv-table-wrap');
+  const empty=document.getElementById('inv-empty');
+  const badge=document.getElementById('inv-count-badge');
+  const recompAll=document.getElementById('invRecompAllBtn');
+  const recompSel=document.getElementById('invRecompSelBtn');
+  tbody.innerHTML='';
+  if(!objects||objects.length===0){
+    wrap.style.display='none';empty.style.display='block';
+    recompAll.style.display='none';recompSel.style.display='none';
+    badge.style.display='none';return;
+  }
+  empty.style.display='none';wrap.style.display='block';
+  recompAll.style.display='';recompSel.style.display='';
+  badge.textContent=objects.length+' invalid';badge.style.display='';
+  objects.forEach(obj=>{
+    const tr=document.createElement('tr');
+    tr.dataset.name=obj.name;tr.dataset.type=obj.type;
+    tr.innerHTML=`
+      <td><input type="checkbox" class="inv-chk" checked></td>
+      <td style="font-family:var(--mono)">${obj.name}</td>
+      <td><span class="badge b-pending">${obj.type}</span></td>
+      <td style="color:var(--text3)">${obj.last_ddl||'—'}</td>
+      <td style="text-align:center;">
+        <button class="btn" style="padding:2px 10px;font-size:10px;"
+          onclick="recompileInvalid([{name:'${obj.name}',type:'${obj.type}'}])">Recompile</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function toggleInvAll(cb){
+  document.querySelectorAll('.inv-chk').forEach(c=>c.checked=cb.checked);
+}
+
+async function recompileSelected(){
+  const rows=[...document.querySelectorAll('#inv-tbody tr')].filter(tr=>
+    tr.querySelector('.inv-chk')?.checked);
+  if(!rows.length){alert('Select at least one object');return;}
+  const objects=rows.map(tr=>({name:tr.dataset.name,type:tr.dataset.type}));
+  await recompileInvalid(objects);
+}
+
+async function recompileInvalid(objects){
+  if(!activeProfile){alert('Select a profile first');return;}
+  document.getElementById('logBox').innerHTML='<div class="ll"><span class="lts">--:--:--</span><span class="ldim">Starting recompile…</span></div>';
+  log('Starting recompile…','info');
+  const data=await api('/api/recompile','POST',{profile_id:activeProfile.id,objects:objects});
+  if(!data.ok){log('Error: '+data.error,'err');return;}
+  let lastLen=0;
+  const poll=setInterval(async()=>{
+    const entries=await api('/api/deploy/poll');
+    if(!Array.isArray(entries))return;
+    entries.slice(lastLen).forEach(entry=>{
+      if(entry.done){
+        clearInterval(poll);
+        // Refresh the invalid objects list after recompile
+        findInvalidObjects();
+        return;
+      }
+      if(entry.msg)log(entry.msg,entry.level||'');
+    });
+    lastLen=entries.length;
+  },800);
+}
+
+// ── LOG ───────────────────────────────────────────────────────────────
+function log(msg,level=''){
+  const now=new Date();
+  const ts=[now.getHours(),now.getMinutes(),now.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+  const cls={ok:'lok',err:'lerr',info:'linfo',warn:'lwarn',dim:'ldim','':''}[level]||'';
+  const box=document.getElementById('logBox');
+  const line=document.createElement('div');line.className='ll';
+  line.innerHTML=`<span class="lts">${ts}</span><span class="${cls}">${msg}</span>`;
+  box.appendChild(line);box.scrollTop=box.scrollHeight;
+}
+
+// ── TEXT EDITOR CLEAR ────────────────────────────────────────────────
+function clearTextSide(side){
+  document.getElementById(`text-${side}-lbl`).value='';
+  document.getElementById(`text-${side}-content`).value='';
+  document.getElementById('diff-result').style.display='none';
+  document.getElementById('cmp-empty').style.display='block';
+  setCmpStatus('','');
+}
+function clearTextAll(){
+  ['left','right'].forEach(s=>{
+    document.getElementById(`text-${s}-lbl`).value='';
+    document.getElementById(`text-${s}-content`).value='';
+  });
+  document.getElementById('diff-result').style.display='none';
+  document.getElementById('cmp-empty').style.display='block';
+  setCmpStatus('','');
+}
+
+// ── COMPARE TAB SWITCHING ─────────────────────────────────────────────
+function setCmpTab(tab){
+  cmpTab=tab;
+  ['ff','fdb','dbdb','bulk','text'].forEach(t=>{
+    document.getElementById('cmp-'+t).style.display=t===tab?'block':'none';
+    document.getElementById('cmpTab'+(['ff','fdb','dbdb','bulk','text'].indexOf(t)+1))?.classList.toggle('active',t===tab);
+  });
+  document.getElementById('diff-result').style.display='none';
+  document.getElementById('bulk-results').style.display='none';
+  document.getElementById('cmp-empty').style.display='block';
+  setCmpStatus('','');
+}
+
+function setCmpStatus(msg,color){
+  const el=document.getElementById('cmp-status');
+  el.textContent=msg;
+  el.style.color=color||'var(--text2)';
+}
+
+// ── FILE VS FILE ──────────────────────────────────────────────────────
+function loadFFFile(input,side){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    if(side==='left'){ffLeft={content:e.target.result,name:file.name};document.getElementById('ff-left-lbl').value=file.name;}
+    else{ffRight={content:e.target.result,name:file.name};document.getElementById('ff-right-lbl').value=file.name;}
+  };
+  reader.readAsText(file);
+}
+
+// ── FILE VS DB ────────────────────────────────────────────────────────
+function loadFDBFile(input){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    fdbFile={content:e.target.result,name:file.name};
+    document.getElementById('fdb-file-lbl').value=file.name;
+    document.getElementById('fdb-obj').value=objNameFromFile(file.name);
+    const ot=EXT_TO_OTYPE[extOf(file.name)]||'PACKAGE';
+    const sel=document.getElementById('fdb-type');
+    for(let i=0;i<sel.options.length;i++) if(sel.options[i].value===ot){sel.selectedIndex=i;break;}
+  };
+  reader.readAsText(file);
+}
+
+// ── BULK ──────────────────────────────────────────────────────────────
+function setBulkSrc(side,src){
+  if(side==='left'){
+    bulkLeftSrc=src;
+    document.getElementById('bl-left-files').style.display=src==='files'?'block':'none';
+    document.getElementById('bl-left-db').style.display=src==='db'?'block':'none';
+    document.getElementById('blLeftFilesBtn').style.cssText=src==='files'?'border-color:var(--accent);color:var(--accent);':'';
+    document.getElementById('blLeftDbBtn').style.cssText=src==='db'?'border-color:var(--accent);color:var(--accent);':'';
+  } else {
+    bulkRightSrc=src;
+    document.getElementById('bl-right-files').style.display=src==='files'?'block':'none';
+    document.getElementById('bl-right-db').style.display=src==='db'?'block':'none';
+    document.getElementById('blRightFilesBtn').style.cssText=src==='files'?'border-color:var(--accent);color:var(--accent);':'';
+    document.getElementById('blRightDbBtn').style.cssText=src==='db'?'border-color:var(--accent);color:var(--accent);':'';
+  }
+}
+
+function loadBulkFiles(input,side){
+  const fileArr=[...input.files].filter(f=>['.pck','.prc','.fnc','.trg','.vw','.sql'].includes(extOf(f.name)));
+  const readers=fileArr.map(f=>new Promise(res=>{
+    const r=new FileReader();
+    r.onload=e=>res({name:f.name,content:e.target.result,ext:extOf(f.name),objName:objNameFromFile(f.name)});
+    r.readAsText(f);
+  }));
+  Promise.all(readers).then(loaded=>{
+    if(side==='left'){bulkLeftFiles=loaded;document.getElementById('bl-left-count').textContent=`${loaded.length} file(s) selected`;}
+    else{bulkRightFiles=loaded;document.getElementById('bl-right-count').textContent=`${loaded.length} file(s) selected`;}
+  });
+}
+
+// ── DIFF COMPUTATION (CLIENT SIDE) ────────────────────────────────────
+function computeDiff(leftLines, rightLines){
+  const matcher=[];
+  // Use built-in comparison
+  const left_out=[], right_out=[];
+  const a=leftLines, b=rightLines;
+  let ia=0,ib=0;
+  // Simple greedy LCS
+  const lcs=[];
+  const m=a.length, n=b.length;
+  const dp=Array.from({length:m+1},()=>new Int32Array(n+1));
+  for(let i=m-1;i>=0;i--) for(let j=n-1;j>=0;j--)
+    dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0;
+  while(i<m||j<n){
+    if(i<m&&j<n&&a[i]===b[j]){
+      left_out.push({text:a[i],tag:'same',ln:i+1});
+      right_out.push({text:b[j],tag:'same',ln:j+1});
+      i++;j++;
+    } else if(j<n&&(i>=m||dp[i][j+1]>=dp[i+1][j])){
+      left_out.push({text:'',tag:'pad',ln:''});
+      right_out.push({text:b[j],tag:'add',ln:j+1});
+      j++;
+    } else {
+      left_out.push({text:a[i],tag:'rem',ln:i+1});
+      right_out.push({text:'',tag:'pad',ln:''});
+      i++;
+    }
+  }
+  const added=right_out.filter(l=>l.tag==='add').length;
+  const removed=left_out.filter(l=>l.tag==='rem').length;
+  const same=left_out.filter(l=>l.tag==='same').length;
+  return {left:left_out,right:right_out,added,removed,same,changes:added+removed};
+}
+
+// ── RUN COMPARE ───────────────────────────────────────────────────────
+async function runCompare(){
+  document.getElementById('diff-result').style.display='none';
+  document.getElementById('bulk-results').style.display='none';
+  document.getElementById('cmp-empty').style.display='none';
+  setCmpStatus('Running compare…','var(--yellow)');
+
+  if(cmpTab==='ff'){
+    // Pure client-side, no server needed
+    if(!ffLeft.content||!ffRight.content){
+      alert('Select both files first.');setCmpStatus('','');document.getElementById('cmp-empty').style.display='block';return;
+    }
+    const res=computeDiff(ffLeft.content.splitlines().map(l=>l.trimEnd()),ffRight.content.splitlines().map(l=>l.trimEnd()));
+    const norm=lines=>lines.map(l=>({...l,type:l.tag}));
+    lastDiff={...res,left:norm(res.left),right:norm(res.right),
+      left_label:`FILE: ${ffLeft.name}`,right_label:`FILE: ${ffRight.name}`,
+      obj_name:ffLeft.name,obj_type:'FILE'};
+    showDiff(`FILE: ${ffLeft.name}`,`FILE: ${ffRight.name}`,res);
+    setCmpStatus(`Done — ${res.changes} change(s) found`,res.changes>0?'var(--yellow)':'var(--green)');
+
+  } else if(cmpTab==='fdb'){
+    if(!fdbFile.content){alert('Select a file first.');document.getElementById('cmp-empty').style.display='block';return;}
+    const profId=document.getElementById('fdb-right-prof').value;
+    if(!profId){alert('Select a database profile.');document.getElementById('cmp-empty').style.display='block';return;}
+    const payload={mode:'file-db',obj_name:document.getElementById('fdb-obj').value.trim().toUpperCase(),
+      obj_type:document.getElementById('fdb-type').value,
+      file_content:fdbFile.content,file_name:fdbFile.name,right_profile_id:profId};
+    const res=await api('/api/compare','POST',payload);
+    if(!res.ok){setCmpStatus('Error: '+res.error,'var(--red)');document.getElementById('cmp-empty').style.display='block';return;}
+    lastDiff=res;
+    showDiff(`FILE: ${fdbFile.name}`,res.right_label,res);
+    setCmpStatus(`Done — ${res.changes} change(s)`,res.changes>0?'var(--yellow)':'var(--green)');
+
+  } else if(cmpTab==='dbdb'){
+    const lp=document.getElementById('dbdb-left-prof').value;
+    const rp=document.getElementById('dbdb-right-prof').value;
+    const obj=document.getElementById('dbdb-obj').value.trim().toUpperCase();
+    const type=document.getElementById('dbdb-type').value;
+    if(!lp||!rp||!obj){alert('Select both profiles and enter object name.');document.getElementById('cmp-empty').style.display='block';return;}
+    const res=await api('/api/compare','POST',{mode:'db-db',obj_name:obj,obj_type:type,left_profile_id:lp,right_profile_id:rp});
+    if(!res.ok){setCmpStatus('Error: '+res.error,'var(--red)');document.getElementById('cmp-empty').style.display='block';return;}
+    lastDiff=res;
+    showDiff(res.left_label,res.right_label,res);
+    setCmpStatus(`Done — ${res.changes} change(s)`,res.changes>0?'var(--yellow)':'var(--green)');
+
+  } else if(cmpTab==='bulk'){
+    await runBulkCompare();
+
+  } else if(cmpTab==='text'){
+    const lc=document.getElementById('text-left-content').value;
+    const rc=document.getElementById('text-right-content').value;
+    const ll=document.getElementById('text-left-lbl').value.trim()||'LEFT';
+    const rl=document.getElementById('text-right-lbl').value.trim()||'RIGHT';
+    if(!lc&&!rc){alert('Paste content into at least one panel first.');document.getElementById('cmp-empty').style.display='block';return;}
+    const res=computeDiff(lc.split('\n').map(l=>l.trimEnd()),rc.split('\n').map(l=>l.trimEnd()));
+    const norm=lines=>lines.map(l=>({...l,type:l.tag}));
+    lastDiff={...res,left:norm(res.left),right:norm(res.right),
+      left_label:ll,right_label:rl,obj_name:'TEXT',obj_type:'TEXT'};
+    showDiff(ll,rl,res);
+    setCmpStatus(`Done — ${res.changes} change(s) found`,res.changes>0?'var(--yellow)':'var(--green)');
+  }
+}
+
+// ── SHOW DIFF ─────────────────────────────────────────────────────────
+function showDiff(leftLabel,rightLabel,res){
+  document.getElementById('left-title').textContent=leftLabel;
+  document.getElementById('right-title').textContent=rightLabel;
+  document.getElementById('diff-heading').textContent=`${leftLabel}  ↔  ${rightLabel}`;
+  document.getElementById('cmp-sum').innerHTML=`
+    <div class="cs"><div class="cs-val" style="color:var(--green)">+${res.added}</div><div class="cs-lbl">Added</div></div>
+    <div class="cs"><div class="cs-val" style="color:var(--red)">-${res.removed}</div><div class="cs-lbl">Removed</div></div>
+    <div class="cs"><div class="cs-val" style="color:var(--text2)">${res.same}</div><div class="cs-lbl">Unchanged</div></div>
+    <div class="cs"><div class="cs-val" style="color:${res.changes>0?'var(--yellow)':'var(--green)'}">${res.changes}</div><div class="cs-lbl">Changes</div></div>`;
+  renderDiffPanel(document.getElementById('left-diff'),  res.left);
+  renderDiffPanel(document.getElementById('right-diff'), res.right);
+  document.getElementById('diff-result').style.display='block';
+}
+
+function renderDiffPanel(container,lines){
+  container.innerHTML=lines.map(l=>{
+    const kind=l.tag||l.type||'same'; // handle both client-side (tag) and server-side (type)
+    const cls=kind==='add'?'d-add':kind==='rem'?'d-rem':kind==='pad'?'d-pad':'d-same';
+    const prefix=kind==='add'?'+ ':kind==='rem'?'- ':'  ';
+    const txt=(l.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return `<div class="dl ${cls}"><span class="dln">${l.ln||''}</span><span class="dc">${prefix}${txt}</span></div>`;
+  }).join('');
+}
+
+// ── BULK COMPARE ──────────────────────────────────────────────────────
+async function runBulkCompare(){
+  if(!bulkLeftFiles.length){alert('Select left files first.');document.getElementById('cmp-empty').style.display='block';return;}
+
+  const total=bulkLeftFiles.length;
+  const results=[];
+
+  for(let i=0;i<total;i++){
+    const left=bulkLeftFiles[i];
+    const objType=EXT_TO_OTYPE[left.ext]||'PACKAGE';
+    setCmpStatus(`Comparing ${i+1}/${total}: ${left.objName}…`,'var(--yellow)');
+
+    if(bulkRightSrc==='files'){
+      // ── Files vs Files (client-side) ──────────────────────────────
+      const match=bulkRightFiles.find(f=>f.objName===left.objName);
+      if(!match){
+        results.push({objName:left.objName,ext:left.ext,ok:false,errMsg:'Not found in right files'});
+        continue;
+      }
+      const diff=computeDiff(
+        (left.content||'').split('\n').map(l=>l.trimEnd()),
+        (match.content||'').split('\n').map(l=>l.trimEnd())
+      );
+      results.push({
+        objName:left.objName,ext:left.ext,objType,
+        leftLines:left.content.split('\n').length,
+        rightLines:match.content.split('\n').length,
+        added:diff.added,removed:diff.removed,changes:diff.changes,
+        leftLabel:`FILE: ${left.name}`,rightLabel:`FILE: ${match.name}`,
+        diffData:{...diff,left_label:`FILE: ${left.name}`,right_label:`FILE: ${match.name}`,
+                  obj_name:left.objName,obj_type:objType},ok:true
+      });
+    } else {
+      // ── Files vs DB (server-side) ─────────────────────────────────
+      const profId=document.getElementById('bl-right-prof').value;
+      if(!profId){alert('Select a right database profile.');document.getElementById('cmp-empty').style.display='block';return;}
+      try{
+        const res=await api('/api/compare','POST',{
+          mode:'file-db',obj_name:left.objName,obj_type:objType,
+          file_content:left.content,file_name:left.name,right_profile_id:profId
+        });
+        if(res.ok){
+          results.push({
+            objName:left.objName,ext:left.ext,objType,
+            leftLines:left.content.split('\n').length,
+            rightLines:res.right.filter(l=>l.type!=='pad').length,
+            added:res.added,removed:res.removed,changes:res.changes,
+            leftLabel:`FILE: ${left.name}`,rightLabel:res.right_label,
+            diffData:res,ok:true
+          });
+        } else {
+          results.push({objName:left.objName,ext:left.ext,ok:false,errMsg:res.error});
+        }
+      } catch(e){
+        results.push({objName:left.objName,ext:left.ext,ok:false,errMsg:String(e)});
+      }
+    }
+  }
+
+  bulkResults=results;
+  renderBulkResults(results);
+  const ok=results.filter(r=>r.ok).length;
+  const totalChg=results.reduce((s,r)=>s+(r.changes||0),0);
+  setCmpStatus(`Done — ${ok}/${total} compared, ${totalChg} total change(s)`,totalChg>0?'var(--yellow)':'var(--green)');
+}
+
+function renderBulkResults(results){
+  const tbody=document.getElementById('bulk-tbody');
+  const maxChg=Math.max(...results.map(r=>r.changes||0),1);
+  tbody.innerHTML=results.map((r,i)=>{
+    const e=r.ext?.slice(1)||'sql';
+    const barW=Math.round((r.changes||0)/maxChg*80);
+    return `<tr>
+      <td style="color:var(--text);font-weight:500;">${r.objName}</td>
+      <td><span class="tb tb-${e}">${TYPE_LBL[e]||'SQL'}</span></td>
+      <td style="color:var(--text2);">${r.leftLines||'—'}</td>
+      <td style="color:var(--text2);">${r.rightLines||'—'}</td>
+      <td style="color:var(--green);">${r.ok?'+'+r.added:'—'}</td>
+      <td style="color:var(--red);">${r.ok?'-'+r.removed:'—'}</td>
+      <td>${r.ok?`<span style="color:${r.changes>0?'var(--yellow)':'var(--green)'};">${r.changes}</span> <span class="chg-bar" style="width:${barW}px;background:${r.changes>0?'var(--yellow)':'var(--green)'}"></span>`:'<span style="color:var(--red)">'+r.errMsg+'</span>'}</td>
+      <td><span class="badge ${r.ok?(r.changes>0?'b-running':'b-done'):'b-error'}">${r.ok?(r.changes>0?'changed':'identical'):'error'}</span></td>
+      <td style="white-space:nowrap;">${r.ok?`<button class="btn" style="font-size:10px;padding:3px 8px;margin-right:4px;" onclick="viewBulkDiff(${i})">View</button><button class="btn" style="font-size:10px;padding:3px 8px;" onclick="downloadHTMLReport(bulkResults[${i}].diffData)">⬇</button>`:'—'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('bulk-results').style.display='block';
+}
+
+function viewBulkDiff(i){
+  const r=bulkResults[i];
+  if(!r||!r.ok) return;
+  lastDiff=r.diffData;
+  showDiff(r.leftLabel,r.rightLabel,r.diffData);
+  document.getElementById('diff-result').scrollIntoView({behavior:'smooth'});
+}
+
+// ── PDF EXPORT ────────────────────────────────────────────────────────
+async function savePDF(){
+  if(!lastDiff){alert('Run a compare first, then click View on a result.');return;}
+  setCmpStatus('Generating PDF…','var(--yellow)');
+  const res=await fetch('/api/compare/pdf',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(lastDiff)});
+  if(res.status===401){window.location.href='/login';return;}
+  if(res.ok){
+    const blob=await res.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=`compare_${lastDiff.obj_name||'report'}_${new Date().toISOString().slice(0,10)}.pdf`;
+    a.click();URL.revokeObjectURL(url);
+    setCmpStatus('PDF downloaded.','var(--green)');
+  } else {
+    const err=await res.json().catch(()=>({error:'Unknown error'}));
+    alert('PDF error: '+(err.error||'Unknown'));
+  }
+}
+
+// ── HTML REPORT DOWNLOAD ─────────────────────────────────────────────
+function downloadHTMLReport(diffData){
+  if(!diffData){alert('Run a compare first, then click Download.');return;}
+  const leftLabel=diffData.left_label||'LEFT';
+  const rightLabel=diffData.right_label||'RIGHT';
+  const left=diffData.left||[];
+  const right=diffData.right||[];
+  const added=diffData.added||0;
+  const removed=diffData.removed||0;
+  const same=diffData.same||0;
+  const changes=diffData.changes||0;
+  const objName=diffData.obj_name||'';
+  const objType=diffData.obj_type||'';
+
+  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  const rows=left.map((l,i)=>{
+    const r=right[i]||{text:'',type:'pad',ln:''};
+    const lt=l.type||l.tag||'same';
+    const rt=r.type||r.tag||'same';
+    const lbg=lt==='rem'?'#ffe0e0':lt==='pad'?'#f2f2f2':'#ffffff';
+    const rbg=rt==='add'?'#dcffe4':rt==='pad'?'#f2f2f2':'#ffffff';
+    const llnbg=lt==='rem'?'#ffcccc':lt==='pad'?'#ebebeb':'#ebebeb';
+    const rlnbg=rt==='add'?'#b5efca':rt==='pad'?'#ebebeb':'#ebebeb';
+    const ltxt=lt==='rem'?'#7b0000':lt==='pad'?'#aaa':'#333';
+    const rtxt=rt==='add'?'#004d00':rt==='pad'?'#aaa':'#333';
+    const lpfx=lt==='rem'?'- ':lt==='pad'?'  ':'  ';
+    const rpfx=rt==='add'?'+ ':rt==='pad'?'  ':'  ';
+    return `<tr>
+<td style="width:36px;padding:1px 6px;text-align:right;color:#888;background:${llnbg};font-size:10px;user-select:none;border-right:1px solid #ddd;white-space:nowrap;">${esc(l.ln)}</td>
+<td style="padding:1px 10px;white-space:pre;background:${lbg};color:${ltxt};font-size:12px;">${lpfx}${esc(l.text)}</td>
+<td style="width:6px;background:#4a5568;padding:0;"></td>
+<td style="width:36px;padding:1px 6px;text-align:right;color:#888;background:${rlnbg};font-size:10px;user-select:none;border-right:1px solid #ddd;white-space:nowrap;">${esc(r.ln)}</td>
+<td style="padding:1px 10px;white-space:pre;background:${rbg};color:${rtxt};font-size:12px;">${rpfx}${esc(r.text)}</td>
+</tr>`;
+  }).join('');
+
+  const now=new Date().toLocaleString();
+  const html=`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${esc(leftLabel)} vs ${esc(rightLabel)}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f6f8;color:#333;font-size:13px;}
+.header{background:#1b2a3b;color:#fff;padding:18px 24px 14px;}
+.header h1{font-size:15px;font-weight:700;margin-bottom:10px;letter-spacing:0.03em;}
+.file-labels{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;}
+.lbl{font-family:'Courier New',monospace;font-size:12px;font-weight:600;padding:4px 12px;border-radius:4px;}
+.lbl-left{background:#ffe0e0;color:#7b0000;}
+.lbl-right{background:#dcffe4;color:#004d00;}
+.meta{font-size:11px;color:#aab;margin-top:6px;}
+.stats{display:flex;gap:20px;padding:10px 24px;background:#fff;border-bottom:2px solid #dde2ec;flex-wrap:wrap;}
+.stat{display:flex;align-items:center;gap:6px;font-size:12px;}
+.sv{font-weight:700;font-family:'Courier New',monospace;font-size:14px;}
+.diff-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-family:'Courier New',monospace;}
+thead td{background:#2c3e50;color:#fff;padding:7px 12px;font-weight:700;font-size:12px;}
+thead .div-col{background:#4a5568;width:6px;padding:0;}
+tbody tr:hover td{filter:brightness(0.97);}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Diff Report${objName?' — '+esc(objName)+' ('+esc(objType)+')':''}</h1>
+  <div class="file-labels">
+    <span class="lbl lbl-left">LEFT: ${esc(leftLabel)}</span>
+    <span class="lbl lbl-right">RIGHT: ${esc(rightLabel)}</span>
+  </div>
+  <div class="meta">Generated: ${now}</div>
+</div>
+<div class="stats">
+  <div class="stat"><span class="sv" style="color:var(--green)">+${added}</span>&nbsp;Added</div>
+  <div class="stat"><span class="sv" style="color:var(--red)">-${removed}</span>&nbsp;Removed</div>
+  <div class="stat"><span class="sv" style="color:var(--text3)">${same}</span>&nbsp;Unchanged</div>
+  <div class="stat"><span class="sv" style="color:var(--yellow)">${changes}</span>&nbsp;Changes</div>
+</div>
+<div class="diff-wrap">
+<table>
+<thead>
+<tr>
+  <td colspan="2" style="background:#2c3e50;color:#fff;padding:7px 12px;font-weight:700;font-size:12px;">${esc(leftLabel)}</td>
+  <td class="div-col" style="background:#4a5568;width:6px;padding:0;"></td>
+  <td colspan="2" style="background:#2c3e50;color:#fff;padding:7px 12px;font-weight:700;font-size:12px;">${esc(rightLabel)}</td>
+</tr>
+</thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+</div>
+</body>
+</html>`;
+
+  const blob=new Blob([html],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  const safe=(objName||'report').replace(/[^a-zA-Z0-9_]/g,'_');
+  a.download=`diff_${safe}_${new Date().toISOString().slice(0,10)}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── THEME ─────────────────────────────────────────────────────────────
+function initTheme(){
+  const saved=localStorage.getItem('theme')||'light';
+  document.documentElement.setAttribute('data-theme',saved);
+  document.getElementById('themeBtn').textContent=saved==='dark'?'☀️':'🌙';
+}
+function toggleTheme(){
+  const cur=document.documentElement.getAttribute('data-theme')||'light';
+  const next=cur==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  localStorage.setItem('theme',next);
+  document.getElementById('themeBtn').textContent=next==='dark'?'☀️':'🌙';
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────
+async function loadHistory(){
+  const hist=await api('/api/history');
+  const tbody=document.getElementById('hist-tbody');
+  const empty=document.getElementById('hist-empty');
+  empty.style.display=hist.length?'none':'block';
+  const EC={DEV:'env-dev',UAT:'env-uat',PROD:'env-prod',CUSTOM:'env-custom'};
+  tbody.innerHTML=hist.map(h=>`<tr>
+    <td style="font-family:var(--mono);font-size:10px;color:var(--text3);">${h.ts}</td>
+    <td>${h.profile}</td>
+    <td><span class="env-tag ${EC[h.env]||'env-custom'}" style="font-size:9px;">${h.env}</span></td>
+    <td style="font-family:var(--mono);font-size:10px;">${h.file}</td>
+    <td><span class="tb tb-${(h.file||'').split('.').pop()}">${h.type}</span></td>
+    <td style="color:${h.backup==='saved'?'var(--green)':'var(--yellow)'};">${h.backup}</td>
+    <td style="color:${h.deploy==='VALID'?'var(--green)':'var(--red)'};">${h.deploy}</td>
+    <td><span class="badge b-${h.status}">${h.status}</span></td>
+  </tr>`).join('');
+}
+async function clearHistory(){
+  if(!confirm('Clear all history?')) return;
+  await api('/api/history','DELETE');
+  loadHistory();
+}
+
+// ── PATCH: splitlines ─────────────────────────────────────────────────
+String.prototype.splitlines=function(){return this.split('\n');};
+
+// ── AUDIT LOG ─────────────────────────────────────────────────────────
+let _auditPage = 1;
+let _auditData = [];
+
+async function loadAudit(page){
+  _auditPage = page || 1;
+  const env      = document.getElementById('af-env').value;
+  const user     = document.getElementById('af-user').value.trim();
+  const result   = document.getElementById('af-result').value;
+  const action   = document.getElementById('af-action').value;
+  const dateFrom = document.getElementById('af-date-from').value;
+  const dateTo   = document.getElementById('af-date-to').value;
+  let url = `/api/audit?page=${_auditPage}&per_page=50`;
+  if(env)      url += `&env=${env}`;
+  if(user)     url += `&user=${encodeURIComponent(user)}`;
+  if(result)   url += `&result=${result}`;
+  if(action)   url += `&action=${action}`;
+  if(dateFrom) url += `&date_from=${dateFrom}`;
+  if(dateTo)   url += `&date_to=${dateTo}`;
+  const data = await api(url);
+  if(!data.ok) return;
+  _auditData = data.entries;
+  renderAudit(data);
+}
+
+function renderAudit(data){
+  const tbody  = document.getElementById('audit-tbody');
+  const empty  = document.getElementById('audit-empty');
+  const pages  = document.getElementById('audit-pages');
+  tbody.innerHTML = '';
+  if(!data.entries || data.entries.length === 0){
+    empty.style.display = 'block'; pages.innerHTML = ''; return;
+  }
+  empty.style.display = 'none';
+  const resultColor = {success:'var(--green)',error:'var(--red)',partial:'var(--yellow)',failed:'var(--red)',''  :'var(--text3)'};
+  const actionBadge = {
+    deploy:           'background:#0a1e14;color:var(--green)',
+    backup:           'background:#0a1428;color:#60a5fa',
+    recompile:        'background:#1a1400;color:var(--yellow)',
+    login:            'background:#0a1e14;color:var(--green)',
+    login_failed:     'background:#1e0a10;color:var(--red)',
+    logout:           'background:var(--bg4);color:var(--text3)',
+    profile_saved:    'background:#0a1428;color:#60a5fa',
+    profile_deleted:  'background:#1e0a10;color:var(--red)',
+    user_saved:       'background:#0a1428;color:#60a5fa',
+    user_deleted:     'background:#1e0a10;color:var(--red)',
+    password_changed: 'background:#1a1400;color:var(--yellow)',
+    history_cleared:  'background:#1e0a10;color:var(--red)',
+    audit_cleared:    'background:#1e0a10;color:var(--red)',
+  };
+  data.entries.forEach((e,i)=>{
+    const rc  = resultColor[e.result||''] || 'var(--text3)';
+    const act = e.action||'';
+    const aStyle = actionBadge[act] || 'background:var(--bg4);color:var(--text3)';
+    const aLabel = act.replace(/_/g,' ').toUpperCase();
+
+    // Profile/Target column
+    let profileCell = e.profile || '—';
+    if(act==='user_saved'||act==='user_deleted') profileCell = e.target_user||e.target||'—';
+
+    // Object/Detail column
+    let objCell = '—';
+    if(e.file)                      objCell = e.file;
+    else if(e.object)               objCell = `${e.object}${e.type?' ('+e.type+')':''}`;
+    else if(e.objects&&e.objects.length)
+                                    objCell = e.objects.map(o=>o.name).join(', ');
+    else if(act==='user_saved')     objCell = `Role: ${e.role||'?'}`;
+    else if(act==='password_changed') objCell = e.result==='success' ? 'Password updated' : (e.error||'Failed');
+    else if(act==='history_cleared'||act==='audit_cleared') objCell = 'Cleared';
+    else if(act==='login'||act==='login_failed'||act==='logout') objCell = '';
+
+    // Type column (repurposed from Backup)
+    let typeCell = '—';
+    if(e.type&&act!=='backup')       typeCell = e.type;
+    else if(act==='backup')          typeCell = e.type||'DDL';
+    else if(act==='recompile')       typeCell = `${e.compiled_ok||0} ok / ${e.still_invalid||0} fail`;
+    else if(act==='login')           typeCell = e.method||'password';
+    else if(act==='login_failed')    typeCell = e.result||'';
+
+    const tr = document.createElement('tr');
+    tr.style.cursor='pointer';
+    tr.title='Click to see full detail';
+    tr.onclick=()=>showAuditDetail(i);
+    tr.innerHTML=`
+      <td style="white-space:nowrap;font-size:10px;">${e.ts||'—'}</td>
+      <td style="font-weight:600;">${e.username||'—'}</td>
+      <td style="color:var(--text3);font-size:10px;">${e.ip||'—'}</td>
+      <td><span class="badge" style="${aStyle};font-size:9px;">${aLabel}</span></td>
+      <td style="font-size:11px;">${profileCell}</td>
+      <td>${e.env?`<span class="env-tag env-${(e.env||'').toLowerCase()}">${e.env}</span>`:'—'}</td>
+      <td style="font-family:var(--mono);font-size:10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${objCell}">${objCell||'—'}</td>
+      <td style="font-size:10px;">${typeCell}</td>
+      <td style="text-align:center;">${e.statements!=null?e.statements:'—'}</td>
+      <td style="font-weight:600;color:${rc};">${(e.result||'—').toUpperCase()}</td>`;
+    tbody.appendChild(tr);
+  });
+  // Pagination
+  pages.innerHTML = '';
+  if(data.pages > 1){
+    for(let p=1; p<=data.pages; p++){
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (p===data.page?' primary':'');
+      btn.style.padding='4px 10px;font-size:11px';
+      btn.textContent = p;
+      btn.onclick=()=>loadAudit(p);
+      pages.appendChild(btn);
+    }
+  }
+}
+
+function showAuditDetail(i){
+  const e = _auditData[i];
+  if(!e) return;
+  document.getElementById('auditDetail').textContent = JSON.stringify(e, null, 2);
+  document.getElementById('auditModal').classList.add('open');
+}
+
+// ── CHANGE PASSWORD ───────────────────────────────────────────────────
+function openChpw(){
+  document.getElementById('cpw-current').value='';
+  document.getElementById('cpw-new').value='';
+  document.getElementById('cpw-confirm').value='';
+  document.getElementById('cpw-msg').textContent='';
+  document.getElementById('cpw-msg').style.color='';
+  document.getElementById('chpwModal').classList.add('open');
+  setTimeout(()=>document.getElementById('cpw-current').focus(),80);
+}
+function closeChpw(){
+  document.getElementById('chpwModal').classList.remove('open');
+}
+async function submitChpw(){
+  const cur  = document.getElementById('cpw-current').value;
+  const nw   = document.getElementById('cpw-new').value;
+  const conf = document.getElementById('cpw-confirm').value;
+  const msg  = document.getElementById('cpw-msg');
+  msg.style.color='var(--red)';
+  if(!cur)               { msg.textContent='Current password is required.'; return; }
+  if(nw.length < 8)      { msg.textContent='New password must be at least 8 characters.'; return; }
+  if(nw !== conf)        { msg.textContent='New passwords do not match.'; return; }
+  if(nw === cur)         { msg.textContent='New password must differ from current password.'; return; }
+  msg.style.color='var(--text3)'; msg.textContent='Saving…';
+  const r = await api('/api/change-password','POST',{current_password:cur,new_password:nw});
+  if(r.ok){
+    msg.style.color='var(--green)'; msg.textContent='Password updated successfully.';
+    setTimeout(closeChpw, 1400);
+  } else {
+    msg.style.color='var(--red)'; msg.textContent=r.error||'Failed to update password.';
+  }
+}
+
+function resetAuditFilters(){
+  document.getElementById('af-action').value='';
+  document.getElementById('af-env').value='';
+  document.getElementById('af-result').value='';
+  document.getElementById('af-user').value='';
+  document.getElementById('af-date-from').value='';
+  document.getElementById('af-date-to').value='';
+  loadAudit(1);
+}
+
+async function clearAuditLog(){
+  if(!confirm('Clear the entire audit log? This cannot be undone.')) return;
+  await api('/api/audit/clear','POST',{});
+  loadAudit(1);
+}
+
+function exportAuditCSV(){
+  if(!_auditData.length){alert('No data to export. Load audit entries first.');return;}
+  const cols=['ts','username','ip','action','profile','env','file','object','type','target_user','role','backup','backup_rows','statements','compiled_ok','still_invalid','filename','result','error'];
+  const rows=[cols.join(',')];
+  _auditData.forEach(e=>{
+    rows.push(cols.map(c=>{
+      let v=e[c];
+      if(Array.isArray(v)) v=v.map(o=>o.name||JSON.stringify(o)).join('; ');
+      v=v!=null?String(v):'';
+      return '"'+v.replace(/"/g,'""')+'"';
+    }).join(','));
+  });
+  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`audit_log_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ── USER MANAGEMENT ───────────────────────────────────────────────────
+async function loadUsers(){
+  const data = await api('/api/users');
+  if(!Array.isArray(data)) return;
+  const tbody = document.getElementById('users-tbody');
+  tbody.innerHTML = '';
+  const admin = (currentRole === 'admin');
+  data.forEach(u=>{
+    const tr = document.createElement('tr');
+    const roleColor = u.role==='admin' ? 'b-prod' : 'b-pending';
+    tr.innerHTML=`
+      <td style="font-weight:600;">${u.username}</td>
+      <td><span class="badge ${roleColor}">${u.role||'user'}</span></td>
+      <td>
+        <div class="btn-row">
+          ${admin ? `<button class="btn" style="padding:2px 10px;font-size:10px;" onclick="editUser('${u.username}','${u.role}')">Edit</button>
+          <button class="btn danger" style="padding:2px 10px;font-size:10px;" onclick="deleteUser('${u.username}')">Del</button>` : '<span style="color:var(--text3);font-size:10px;">—</span>'}
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  // Show/hide Add User button based on role
+  const addBtn = document.querySelector('#page-profiles .btn.primary[onclick="openUserModal()"]');
+  if(addBtn) addBtn.style.display = admin ? '' : 'none';
+}
+
+function openUserModal(username='',role='user'){
+  document.getElementById('user-modal-title').textContent = username ? 'Edit User' : 'Add User';
+  document.getElementById('u-username').value    = username;
+  document.getElementById('u-username').readOnly = !!username;
+  document.getElementById('u-role').value        = role;
+  document.getElementById('u-password').value    = '';
+  document.getElementById('userModal').classList.add('open');
+}
+function editUser(u,r){ openUserModal(u,r); }
+
+async function saveUser(){
+  const msg  = document.getElementById('user-msg');
+  const data = {
+    username: document.getElementById('u-username').value.trim(),
+    role:     document.getElementById('u-role').value,
+    password: document.getElementById('u-password').value,
+  };
+  if(!data.username){ msg.style.color='var(--red)'; msg.textContent='Username required'; return; }
+  msg.style.color='var(--text3)'; msg.textContent='Saving…';
+  const r = await api('/api/users','POST',data);
+  if(r.ok){
+    msg.textContent='';
+    document.getElementById('userModal').classList.remove('open');
+    loadUsers();
+  } else {
+    msg.style.color='var(--red)';
+    msg.textContent='Error: '+(r.error||'Save failed');
+  }
+}
+
+async function deleteUser(username){
+  if(!confirm(`Delete user "${username}"?`)) return;
+  const r = await api(`/api/users/${username}`,'DELETE');
+  if(r.ok) loadUsers();
+  else alert('Error: '+r.error);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+let currentRole = 'user';
+let currentUsername = '';
+
+async function initApp(){
+  initTheme();
+  const me = await api('/api/me');
+  currentRole    = me.role     || 'user';
+  currentUsername = me.username || '';
+  // Show role label in topbar
+  const roleEl = document.getElementById('topbar-role');
+  if(roleEl) roleEl.textContent = currentRole;
+  // Hide admin-only elements for non-admin users
+  if(currentRole !== 'admin'){
+    document.querySelectorAll('.btn.danger[onclick="clearHistory()"]').forEach(b=>b.style.display='none');
+    document.querySelectorAll('.btn.danger[onclick="clearAuditLog()"]').forEach(b=>b.style.display='none');
+    const addProf = document.getElementById('add-profile-btn');
+    if(addProf) addProf.style.display='none';
+    // Audit log visible to all — only Clear Log is hidden (handled by btn.danger selector above)
+    const userMgmt = document.getElementById('user-mgmt-card');
+    if(userMgmt) userMgmt.style.display='none';
+  }
+  loadProfiles();
+  // Restore any files already queued in this server session (survives page refresh)
+  const existing = await api('/api/files');
+  if(Array.isArray(existing) && existing.length){
+    files = existing;
+    selIds.clear();
+    renderFiles(); updateBadges();
+    document.getElementById('file-card').style.display='block';
+    document.getElementById('stats-row').style.display='grid';
+  }
+}
+initApp();
+</script>
+
+<div style="flex-shrink:0;background:var(--bg2);border-top:1px solid var(--border);padding:6px 20px;display:flex;align-items:center;justify-content:space-between;">
+  <span style="font-size:10px;color:var(--text3);font-family:var(--mono);">
+    &copy; HDFC Securities Ltd. &nbsp;·&nbsp; Internal Portal &nbsp;·&nbsp; TSGFO Team
+  </span>
+  <span style="font-size:10px;color:var(--text3);font-family:var(--mono);">
+    Queries: <a href="mailto:keyur.darji@hdfcsec.com" style="color:var(--accent);text-decoration:none;">keyur.darji@hdfcsec.com</a>
+  </span>
+</div>
+</body>
+</html>

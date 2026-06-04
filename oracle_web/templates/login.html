@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HDFC Securities — DB Deploy Automation </title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:'Inter',sans-serif;
+  background:#1B3A8C;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+
+/* ── TOP STRIP ─────────────────────────────── */
+.top-strip{
+  position:fixed;top:0;left:0;right:0;
+  height:3px;background:#E31837;
+}
+
+/* ── CARD ──────────────────────────────────── */
+.wrap{width:420px;max-width:95vw;}
+
+.logo{text-align:center;margin-bottom:28px;}
+.logo-badge{
+  display:inline-block;
+  background:#E31837;color:#fff;
+  font-size:10px;font-weight:700;
+  padding:4px 14px;border-radius:4px;
+  font-family:'JetBrains Mono',monospace;
+  letter-spacing:0.1em;margin-bottom:12px;
+}
+.logo-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:20px;font-weight:600;color:#FFFFFF;
+  margin-bottom:4px;
+}
+.logo-sub{font-size:11px;color:rgba(200,216,232,0.5);margin-top:4px;letter-spacing:0.02em;}
+
+.card{
+  background:#142F78;
+  border:1px solid rgba(255,255,255,0.12);
+  border-top:3px solid #E31837;
+  border-radius:10px;
+  padding:32px 28px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.4);
+}
+.card-title{
+  font-size:10px;font-weight:600;
+  color:rgba(200,216,232,0.5);
+  margin-bottom:22px;letter-spacing:0.12em;
+  text-transform:uppercase;
+  font-family:'JetBrains Mono',monospace;
+}
+
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:16px;}
+.fg label{font-size:11px;font-weight:500;color:rgba(200,216,232,0.7);letter-spacing:0.03em;}
+.fg input{
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:6px;padding:10px 14px;
+  color:#E8F0F8;
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;outline:none;width:100%;
+  transition:border 0.15s,background 0.15s;
+}
+.fg input:focus{border-color:#E31837;background:rgba(255,255,255,0.08);}
+.fg input::placeholder{color:rgba(200,216,232,0.25);}
+
+.btn{
+  width:100%;padding:11px;
+  background:#E31837;color:#fff;
+  border:none;border-radius:6px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;font-weight:700;
+  cursor:pointer;margin-top:8px;
+  transition:background 0.15s;
+  letter-spacing:0.04em;
+}
+.btn:hover{background:#C01530;}
+
+.msg-err{
+  background:rgba(220,38,38,0.12);
+  border:1px solid rgba(220,38,38,0.35);
+  color:#fca5a5;
+  border-radius:6px;padding:9px 13px;
+  font-size:11px;font-family:'JetBrains Mono',monospace;
+  margin-bottom:16px;
+}
+
+.footer{
+  text-align:center;margin-top:24px;
+  font-size:10px;color:rgba(200,216,232,0.3);
+  font-family:'JetBrains Mono',monospace;
+}
+.footer a{color:#E31837;text-decoration:none;}
+.footer a:hover{text-decoration:underline;}
+
+.divider{
+  border:none;border-top:1px solid rgba(255,255,255,0.07);
+  margin:20px 0;
+}
+</style>
+</head>
+<body>
+<div class="top-strip"></div>
+<div class="wrap">
+  <div class="logo">
+    <div style="margin-bottom:14px;">
+      <img src="/static/hdfc_logo.webp" alt="HDFC Securities" style="height:50px;width:auto;object-fit:contain;">
+    </div>
+    <div class="logo-title">DB Deploy Automation</div>
+    <div class="logo-sub">Oracle Database Deployment &nbsp;·&nbsp; TSGFO Team</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Sign In to continue</div>
+    {% if error %}
+    <div class="msg-err">{{ error }}</div>
+    {% endif %}
+    <form method="POST" action="/login">
+      <div class="fg">
+        <label>USERNAME</label>
+        <input type="text" name="username" placeholder="Enter your username" autocomplete="username" autofocus>
+      </div>
+      <div class="fg">
+        <label>PASSWORD</label>
+        <input type="password" name="password" placeholder="Enter your password" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn">SIGN IN →</button>
+    </form>
+  </div>
+
+  <div class="footer">&copy; HDFC Securities Ltd. &nbsp;·&nbsp; Internal Use Only</div>
+  <div class="footer" style="margin-top:5px;">Queries: <a href="mailto:keyur.darji@hdfcsec.com">keyur.darji@hdfcsec.com</a></div>
+</div>
+</body>
+</html>
